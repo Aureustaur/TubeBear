@@ -23,20 +23,23 @@ window.LeanYTAdSkid = (() => {
     return new URLSearchParams(window.location.search).get("v");
   }
 
-  function clockStamp() {
-    const now = new Date();
+  function formatClock(seconds) {
+    const total = Math.max(0, Math.floor(seconds));
+    const hours = Math.floor(total / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
     const pad = (n) => String(n).padStart(2, "0");
-    return `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    return hours > 0 ? `${hours}:${pad(mins)}:${pad(secs)}` : `${mins}:${pad(secs)}`;
   }
 
-  function showSkipToast(category, skippedSec) {
+  function showSkipToast(category, startSec, endSec) {
     const nowMs = Date.now();
     if (nowMs - lastToastAt < 1200) return;
     lastToastAt = nowMs;
 
     const label = CATEGORY_LABELS[category] || "Ad portion skipped";
-    const durText = Number.isFinite(skippedSec) && skippedSec >= 1
-      ? ` (${Math.round(skippedSec)}s)`
+    const rangeText = Number.isFinite(startSec) && Number.isFinite(endSec)
+      ? ` ${formatClock(startSec)} to ${formatClock(endSec)}`
       : "";
 
     let toast = document.getElementById("tubebear-skip-toast");
@@ -44,11 +47,7 @@ window.LeanYTAdSkid = (() => {
 
     toast = document.createElement("div");
     toast.id = "tubebear-skip-toast";
-    toast.textContent = `TubeBear: ${label}${durText} `;
-    const stamp = document.createElement("span");
-    stamp.textContent = `[${clockStamp()}]`;
-    stamp.style.cssText = "opacity:0.65;font-weight:500;font-variant-numeric:tabular-nums";
-    toast.appendChild(stamp);
+    toast.textContent = `TubeBear: ${label}${rangeText}`;
     toast.style.cssText = [
       "position:fixed",
       "bottom:74px",
@@ -68,18 +67,20 @@ window.LeanYTAdSkid = (() => {
       "transition:opacity 0.35s ease"
     ].join(";");
 
-    const playerHost = document.querySelector("#movie_player") || document.body;
-    if (playerHost && playerHost.id === "movie_player") {
+    // Fullscreen shows only the fullscreen element, so the toast must live
+    // inside it. Outside fullscreen it goes on the player box.
+    const playerHost = document.fullscreenElement || document.querySelector("#movie_player");
+    if (playerHost) {
       toast.style.position = "absolute";
       toast.style.bottom = "64px";
       toast.style.left = "16px";
     }
-    playerHost.appendChild(toast);
+    (playerHost || document.body).appendChild(toast);
 
     setTimeout(() => {
       toast.style.opacity = "0";
       setTimeout(() => toast.remove(), 400);
-    }, 2600);
+    }, 3500);
   }
 
   async function loadSegments(videoId, categories) {
@@ -135,9 +136,8 @@ window.LeanYTAdSkid = (() => {
       if (now >= start && now < end - minSkip) {
         const target = maxTarget !== null ? Math.min(end, maxTarget) : end;
         if (target > now) {
-          const jumped = target - now;
           video.currentTime = target;
-          showSkipToast(category, jumped);
+          showSkipToast(category, start, end);
         }
         break;
       }

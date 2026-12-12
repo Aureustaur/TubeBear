@@ -29,7 +29,7 @@ A video has three jobs on YouTube: play, sell, and pull you into the next one. T
 
 ## Features
 
-- **Ad Skid (SponsorBlock).** Skips `sponsor`, `selfpromo`, and `interaction` segments through `sponsor.ajay.app`, with optional `intro` and `outro` categories. A small toast shows what was skipped, how long it was, and the time of day, for example `TubeBear: Sponsor segment skipped (12s) [14:32:07]`.
+- **Ad Skid (SponsorBlock).** Skips `sponsor`, `selfpromo`, and `interaction` segments through `sponsor.ajay.app`, with optional `intro` and `outro` categories. A small toast shows what was skipped and its place in the video, for example `TubeBear: Sponsor segment skipped 14:20 to 15:30`. The toast is inside the player, so it also shows in fullscreen.
 - **Miniplayer Killer.** Blocks the miniplayer button and removes a docked miniplayer when you leave a video.
 - **Stop-and-Sit End State.** Turns autoplay off and holds a standalone video on its last frame instead of jumping to Up Next or the home feed. Videos inside a playlist (`list=...`) still advance, and Mix/Radio queues are opt-in.
 - **Local AI Video Blocker.**
