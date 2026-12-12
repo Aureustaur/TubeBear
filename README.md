@@ -6,6 +6,7 @@
   **Local-first YouTube cleanup for Firefox and Chromium. Skips sponsor segments, kills the miniplayer, holds the last frame, and blocks AI videos. No account, no server, no telemetry.**
 
   [![Version: v1.1.0](https://img.shields.io/badge/Version-v1.1.0-success.svg)](https://github.com/Aureustaur/TubeBear/releases)
+  [![Firefox Add-ons](https://img.shields.io/badge/Firefox_Add--ons-Install-FF7139.svg)](https://addons.mozilla.org/firefox/addon/tubebear/)
   [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
   [![Platform: Firefox | Chromium](https://img.shields.io/badge/Platform-Firefox_%7C_Chromium-orange.svg)](#install)
   [![Stack: JavaScript | WebExtensions MV3](https://img.shields.io/badge/Stack-JavaScript_%7C_WebExtensions_MV3-red.svg)](#architecture)
@@ -42,11 +43,12 @@ A video has three jobs on YouTube: play, sell, and pull you into the next one. T
 
 ## Install
 
-TubeBear is not on the Firefox Add-ons site or the Chrome Web Store. You install it by hand from a release file. The release page holds one file for each browser family:
+Firefox users install TubeBear from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/tubebear/). That copy is signed, reviewed, and updates itself. Chromium users load it unpacked. The release page also holds a file for each browser family:
 
-| Browser | File | Type |
+| Browser | File or link | Type |
 | :--- | :--- | :--- |
-| Firefox 142 and newer | `tubebear-1.1.0-firefox.zip` | Unsigned extension, loaded as a temporary add-on or unpacked |
+| Firefox 142 and newer | [Firefox Add-ons listing](https://addons.mozilla.org/firefox/addon/tubebear/) | Signed add-on, updates itself |
+| Firefox, manual load | `tubebear-1.1.0-firefox.zip` | Unsigned file for a temporary add-on or a Developer Edition install |
 | Chrome, Edge, Brave, Vivaldi, Opera, Chromium 88 and newer | `tubebear-1.1.0-chrome.zip` | Unpacked extension folder |
 
 `SHA256SUMS` on the release page holds the checksum of both files:
@@ -57,20 +59,28 @@ sha256sum -c SHA256SUMS --ignore-missing
 
 ### Firefox
 
-**Temporary add-on (any Firefox, gone when the browser closes):**
+**From Firefox Add-ons (recommended):**
+
+1. Open the [TubeBear listing](https://addons.mozilla.org/firefox/addon/tubebear/).
+2. Press **Add to Firefox**, then **Add**.
+3. Open YouTube and press the TubeBear button in the toolbar to change settings.
+
+The store copy is signed and updates itself when a new version is approved.
+
+**Manual load: temporary add-on (any Firefox, gone when the browser closes):**
 
 1. Download and unzip `tubebear-1.1.0-firefox.zip`. You get a folder with `manifest.json` inside.
 2. Open `about:debugging#/runtime/this-firefox`.
 3. Press **Load Temporary Add-on…** and pick `manifest.json` inside that folder.
 4. TubeBear appears in the list. Open YouTube and press the TubeBear button in the toolbar to change settings.
 
-**Permanent add-on (Firefox Developer Edition or Nightly only):**
+**Manual load: permanent add-on (Firefox Developer Edition or Nightly only):**
 
 1. Open `about:config` and set `xpinstall.signatures.required` to `false`.
 2. Open `about:addons`, press the gear button, then **Install Add-on From File…** and pick the unzipped `manifest.json`.
 3. Restart Firefox. The add-on stays installed.
 
-Plain Firefox Release does not allow a permanent unsigned add-on. Use the temporary load there, or run `web-ext run` from the source, which keeps a separate test profile.
+Plain Firefox Release does not allow a permanent unsigned add-on. Use the store listing, the temporary load, or `web-ext run` from the source, which keeps a separate test profile.
 
 ### Chromium browsers (Chrome, Edge, Brave, Vivaldi, Opera)
 
@@ -86,15 +96,15 @@ Chromium shows a warning that the extension runs in developer mode. The extensio
 
 ### Side-loading caveat
 
-This extension is side-loaded, not published. That has real effects:
+The Firefox Add-ons copy is signed and reviewed. A Chromium unpacked copy and a manual Firefox load are side-loaded, and that has real effects:
 
-- **No review.** Firefox Add-ons (AMO) and the Chrome Web Store check every published extension. A side-loaded file has not been through that check. Read the source or build it yourself if that matters to you. Every file is in this repository.
-- **No updates.** TubeBear does not update itself. When a new release appears, download it and repeat the load steps.
-- **Firefox Release forgets it.** A temporary add-on is removed when Firefox closes. This is a Firefox rule for unsigned extensions, not a setting.
+- **No review for a side-loaded file.** Firefox Add-ons and the Chrome Web Store check every published extension. An unpacked or manual file has not been through that check. Read the source or build it yourself if that matters to you. Every file is in this repository.
+- **Updates.** The Firefox Add-ons copy updates itself. A Chromium unpacked copy does not: download the new release and repeat the load steps.
+- **Firefox Release forgets a temporary add-on.** It is removed when Firefox closes. This is a Firefox rule for unsigned extensions, not a setting.
 - **Chromium shows a developer warning.** The browser marks unpacked extensions as developer-mode extensions and may disable them after a browser update. Load it again, or rebuild.
 - **YouTube changes break extensions.** A YouTube change can break a feature until a fix ships. The miniplayer, the end-screen, and the three-dot menu are the most likely places to break.
 
-If you want a version that installs from the store, the extension needs a signature. Firefox signing is free on AMO, and the store review then applies.
+The Firefox Add-ons listing is the only install that updates itself and carries a review.
 
 ## Build and package
 
