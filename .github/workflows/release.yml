@@ -24,6 +24,8 @@ jobs:
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
+      AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
 
     steps:
       - name: Check out the tag
@@ -92,3 +94,26 @@ jobs:
           else
             gh release create "$TAG" "${files[@]}" --title "TubeBear $TAG" --generate-notes
           fi
+
+      # Runs only when both AMO secrets exist. A listed signing sends this
+      # version to Firefox Add-ons review.
+      - name: Sign and upload to Firefox Add-ons (optional)
+        if: ${{ env.AMO_API_KEY != '' && env.AMO_API_SECRET != '' }}
+        run: |
+          set -euo pipefail
+          web-ext sign \
+            --source-dir . \
+            --artifacts-dir web-ext-artifacts \
+            --api-key "$AMO_API_KEY" \
+            --api-secret "$AMO_API_SECRET" \
+            --channel listed \
+            --ignore-files="README.md" "LICENSE" ".gitignore" "dist" "scripts"
+          for xpi in web-ext-artifacts/*.xpi; do
+            [ -e "$xpi" ] || continue
+            echo "Signed file: $xpi"
+            gh release upload "$TAG" "$xpi" --clobber
+          done
+
+      - name: Say why the Add-ons upload was skipped
+        if: ${{ env.AMO_API_KEY == '' || env.AMO_API_SECRET == '' }}
+        run: echo "AMO_API_KEY and AMO_API_SECRET are not set, so the Firefox Add-ons upload was skipped."
