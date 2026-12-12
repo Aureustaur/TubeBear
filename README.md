@@ -162,7 +162,9 @@ web-ext build     # packs the Firefox file
 node scripts/build-chrome.mjs
 ```
 
-Then a manual pass on YouTube in Firefox: a sponsored video for the skip toast, a blocked channel for the card filter, the three-dot menu on two cards, the guard banner, and **Watch Anyway**. Chromium support is new in 1.1.0 and is checked for a clean load; the YouTube features are developed and tested on Firefox.
+Pushing a `v*` tag runs these checks in GitHub Actions, then attaches the two files and `SHA256SUMS` to the release. The workflow also stops when the tag does not match the manifest version. A failed check ends the run before any file is attached, so a tag cannot publish a broken build. The file is `.github/workflows/release.yml`.
+
+After that, a manual pass on YouTube in Firefox: a sponsored video for the skip toast, a blocked channel for the card filter, the three-dot menu on two cards, the guard banner, and **Watch Anyway**. Chromium support is new in 1.1.0 and is checked for a clean load; the YouTube features are developed and tested on Firefox.
 
 ## Bear Built Ecosystem
 

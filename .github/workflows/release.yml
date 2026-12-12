@@ -1,0 +1,94 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build and attach to, such as v1.1.0"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Lint, build, attach
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check the tag against the manifest version
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./manifest.json').version")"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "Manifest version: $version, tag: $TAG"
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match the manifest version v$version"
+            exit 1
+          fi
+
+      - name: Check JavaScript syntax
+        run: |
+          set -euo pipefail
+          for file in background.js content.js options.js modules/*.js scripts/*.mjs; do
+            node --check "$file"
+            echo "ok $file"
+          done
+
+      - name: Install web-ext
+        run: npm install --global web-ext@10.9.0
+
+      - name: Lint the extension
+        run: web-ext lint --warnings-as-errors --ignore-files="README.md" "LICENSE" ".gitignore"
+
+      - name: Build the Firefox file
+        run: web-ext build --overwrite-dest --ignore-files="README.md" "LICENSE" ".gitignore"
+
+      - name: Build the Chromium file and the checksums
+        run: |
+          set -euo pipefail
+          node scripts/build-chrome.mjs
+          mkdir -p dist
+          cp "web-ext-artifacts/tubebear-${VERSION}.zip" "dist/tubebear-${VERSION}-firefox.zip"
+          (
+            cd dist
+            cp -r chrome "tubebear-${VERSION}-chrome"
+            zip -qr "tubebear-${VERSION}-chrome.zip" "tubebear-${VERSION}-chrome"
+            rm -rf "tubebear-${VERSION}-chrome"
+            sha256sum "tubebear-${VERSION}-firefox.zip" "tubebear-${VERSION}-chrome.zip" > SHA256SUMS
+            cat SHA256SUMS
+          )
+
+      - name: Attach the files to the release
+        run: |
+          set -euo pipefail
+          files=(
+            "dist/tubebear-${VERSION}-firefox.zip"
+            "dist/tubebear-${VERSION}-chrome.zip"
+            "dist/SHA256SUMS"
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+          else
+            gh release create "$TAG" "${files[@]}" --title "TubeBear $TAG" --generate-notes
+          fi
