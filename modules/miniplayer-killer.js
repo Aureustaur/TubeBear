@@ -1,4 +1,6 @@
 // Miniplayer Killer module
+if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
+
 window.LeanYTMiniplayerKiller = (() => {
   function killMiniplayer(cfg) {
     if (!cfg || !cfg.enabled) return;

@@ -1,4 +1,6 @@
 // SponsorBlock Ad Skid module with on-screen skip toast
+if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
+
 window.LeanYTAdSkid = (() => {
   const CACHE = new Map();
   let activeSegments = [];

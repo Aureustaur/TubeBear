@@ -1,4 +1,6 @@
 // Stop-and-sit end behavior module (playlist-aware, blocks YouTube autonav countdown & next jump)
+if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
+
 window.LeanYTEndBehavior = (() => {
   function hasActivePlaylist(cfg) {
     if (!cfg || !cfg.allowPlaylists) return false;

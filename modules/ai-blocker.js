@@ -1,4 +1,6 @@
 // Local AI Video Blocker module
+if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
+
 window.LeanYTAIBlocker = (() => {
   const NATIVE_PHRASES = [
     "altered or synthetic content",

@@ -1,4 +1,5 @@
 web-ext-artifacts/
+dist/
 .freebuff/
 *.xpi
 *.zip

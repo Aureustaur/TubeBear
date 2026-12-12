@@ -1,26 +1,185 @@
-# TubeBear
+<div align="center">
+  <a id="readme-top"></a>
+  <img src="icons/tubebear.svg" alt="TubeBear" width="140" />
+  <h1>TubeBear</h1>
 
-A lightweight, local-first Firefox Manifest V3 extension that removes YouTube playback friction and AI clutter with zero telemetry.
+  **Local-first YouTube cleanup for Firefox and Chromium. Skips sponsor segments, kills the miniplayer, holds the last frame, and blocks AI videos. No account, no server, no telemetry.**
+
+  [![Version: v1.1.0](https://img.shields.io/badge/Version-v1.1.0-success.svg)](https://github.com/Aureustaur/TubeBear/releases)
+  [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+  [![Platform: Firefox | Chromium](https://img.shields.io/badge/Platform-Firefox_%7C_Chromium-orange.svg)](#install)
+  [![Stack: JavaScript | WebExtensions MV3](https://img.shields.io/badge/Stack-JavaScript_%7C_WebExtensions_MV3-red.svg)](#architecture)
+  [![Local-First: No Account | No Telemetry](https://img.shields.io/badge/Local--First-No_Account_%7C_No_Telemetry-success.svg)](#privacy)
+
+  [**Releases**](https://github.com/Aureustaur/TubeBear/releases) · [**Report Bug**](https://github.com/Aureustaur/TubeBear/issues) · [**Request Feature**](https://github.com/Aureustaur/TubeBear/issues)
+
+  ---
+
+  [Why TubeBear](#why-tubebear) · [Features](#features) · [Install](#install) · [Side-loading](#side-loading-caveat) · [Build](#build-and-package) · [Settings](#settings) · [Privacy](#privacy) · [Architecture](#architecture) · [Bear Built](#bear-built-ecosystem) · [License](#license)
+</div>
+
+---
+
+TubeBear is a small WebExtension that removes the friction of watching YouTube. It skips sponsor reads with the public SponsorBlock API, blocks the miniplayer, stops the autoplay jump at the end of a video, and hides videos that carry an AI label or that you mark as AI by hand. Everything runs in your browser. Settings and block lists stay in `browser.storage.local`.
+
+## Why TubeBear?
+
+A video has three jobs on YouTube: play, sell, and pull you into the next one. TubeBear keeps the first and drops the rest. It has no account, no cloud sync, no analytics, and no AI service of its own. The only network request it makes is the SponsorBlock lookup for the video you are watching, and only when you leave that feature on.
 
 ## Features
 
-* **Ad Skid (SponsorBlock):** Automatically skips `sponsor`, `selfpromo`, and `interaction` segments via the public SponsorBlock API (`sponsor.ajay.app`), with optional `intro` and `outro` toggles and an on-screen skip toast showing what was skipped and why.
-* **Miniplayer Killer:** Blocks the miniplayer button and removes docked miniplayer overlays when navigating away from a video.
-* **Stop-and-Sit End State:** Forces YouTube autoplay off and holds standalone videos on the final frame upon completion instead of jumping to Up Next or Home, while still allowing progression inside active playlists (`list=...`).
-* **Local AI Video Blocker:** Hides videos carrying native synthetic/AI disclosure labels as well as user-configured channels and title/description keywords. Includes a watch-page **Block AI** button, a direct-navigation guard banner (**Watch Anyway** / **Allow Channel**), and a **Block AI Video** / **Block AI Channel** entry in YouTube's own three-dot menu on every feed card and on the player. A right-click on a card or the player shows the same actions, plus **TubeBear Settings**.
-* **Feed Cleanup & Local Settings UI:** Hides watched feed items above a configurable progress threshold, optionally redirects Home (`/`) to Subscriptions, and supports JSON export/import of settings and blocklists in `browser.storage.local`.
+- **Ad Skid (SponsorBlock).** Skips `sponsor`, `selfpromo`, and `interaction` segments through `sponsor.ajay.app`, with optional `intro` and `outro` categories. A small toast shows what was skipped and how long it was.
+- **Miniplayer Killer.** Blocks the miniplayer button and removes a docked miniplayer when you leave a video.
+- **Stop-and-Sit End State.** Turns autoplay off and holds a standalone video on its last frame instead of jumping to Up Next or the home feed. Videos inside a playlist (`list=...`) still advance, and Mix/Radio queues are opt-in.
+- **Local AI Video Blocker.**
+  - Hides cards that carry a native synthetic/AI disclosure, plus channels, video IDs, and title/description keywords you add.
+  - Adds **Block AI Video** and **Block AI Channel** to YouTube's own three-dot menu on every feed card and on the player.
+  - A right-click on a card or the player opens the same actions plus **TubeBear Settings**.
+  - The watch page gets a **Block AI** button and a guard banner with **Watch Anyway** and **Allow Channel**, so a direct link to a blocked video stops and asks first.
+  - An optional soft mode dims clickbait-style AI titles instead of hiding them.
+- **Feed Cleanup.** Hides watched items above a progress threshold and can send the home page (`/`) to Subscriptions.
+- **Local Settings UI.** One settings page for every feature, with JSON export and import of all settings and block lists.
 
-## Installation & Development
+## Install
 
-```fish
+TubeBear is not on the Firefox Add-ons site or the Chrome Web Store. You install it by hand from a release file. The release page holds one file for each browser family:
+
+| Browser | File | Type |
+| :--- | :--- | :--- |
+| Firefox 142 and newer | `tubebear-1.1.0-firefox.zip` | Unsigned extension, loaded as a temporary add-on or unpacked |
+| Chrome, Edge, Brave, Vivaldi, Opera, Chromium 88 and newer | `tubebear-1.1.0-chrome.zip` | Unpacked extension folder |
+
+`SHA256SUMS` on the release page holds the checksum of both files:
+
+```sh
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+### Firefox
+
+**Temporary add-on (any Firefox, gone when the browser closes):**
+
+1. Download and unzip `tubebear-1.1.0-firefox.zip`. You get a folder with `manifest.json` inside.
+2. Open `about:debugging#/runtime/this-firefox`.
+3. Press **Load Temporary Add-on…** and pick `manifest.json` inside that folder.
+4. TubeBear appears in the list. Open YouTube and press the TubeBear button in the toolbar to change settings.
+
+**Permanent add-on (Firefox Developer Edition or Nightly only):**
+
+1. Open `about:config` and set `xpinstall.signatures.required` to `false`.
+2. Open `about:addons`, press the gear button, then **Install Add-on From File…** and pick the unzipped `manifest.json`.
+3. Restart Firefox. The add-on stays installed.
+
+Plain Firefox Release does not allow a permanent unsigned add-on. Use the temporary load there, or run `web-ext run` from the source, which keeps a separate test profile.
+
+### Chromium browsers (Chrome, Edge, Brave, Vivaldi, Opera)
+
+**Unpacked extension (all Chromium browsers):**
+
+1. Download and unzip `tubebear-1.1.0-chrome.zip`. You get a folder named `tubebear-1.1.0-chrome` with `manifest.json` inside.
+2. Open `chrome://extensions` (or `edge://extensions`, `brave://extensions`).
+3. Turn on **Developer mode**.
+4. Press **Load unpacked** and pick that folder.
+5. Pin TubeBear to the toolbar. Open YouTube and use the TubeBear button for settings.
+
+Chromium shows a warning that the extension runs in developer mode. The extension also disappears after you remove the folder, and Chromium may ask you to confirm it on each start. Keep the folder in a fixed place, such as your home folder, so the path does not change.
+
+### Side-loading caveat
+
+This extension is side-loaded, not published. That has real effects:
+
+- **No review.** Firefox Add-ons (AMO) and the Chrome Web Store check every published extension. A side-loaded file has not been through that check. Read the source or build it yourself if that matters to you. Every file is in this repository.
+- **No updates.** TubeBear does not update itself. When a new release appears, download it and repeat the load steps.
+- **Firefox Release forgets it.** A temporary add-on is removed when Firefox closes. This is a Firefox rule for unsigned extensions, not a setting.
+- **Chromium shows a developer warning.** The browser marks unpacked extensions as developer-mode extensions and may disable them after a browser update. Load it again, or rebuild.
+- **YouTube changes break extensions.** A YouTube change can break a feature until a fix ships. The miniplayer, the end-screen, and the three-dot menu are the most likely places to break.
+
+If you want a version that installs from the store, the extension needs a signature. Firefox signing is free on AMO, and the store review then applies.
+
+## Build and package
+
+Firefox needs `web-ext`. Chromium needs Node.js 20 or newer, and `zip` to make the release file.
+
+```sh
+# Firefox: lint and pack tubebear-<version>.zip
 web-ext lint --ignore-files="README.md" "LICENSE" ".gitignore"
 web-ext build --overwrite-dest --ignore-files="README.md" "LICENSE" ".gitignore"
+
+# Chromium: writes dist/chrome with a service-worker manifest and PNG icons
+node scripts/build-chrome.mjs
+
+# Release files for the two browser families
+cp web-ext-artifacts/tubebear-1.1.0.zip dist/tubebear-1.1.0-firefox.zip
+(cd dist && cp -r chrome tubebear-1.1.0-chrome && zip -qr tubebear-1.1.0-chrome.zip tubebear-1.1.0-chrome)
+cd dist && sha256sum tubebear-1.1.0-firefox.zip tubebear-1.1.0-chrome.zip > SHA256SUMS
 ```
+
+To try the source without packing it:
+
+```sh
+web-ext run                                   # fresh test profile
+web-ext run --firefox-profile default-release # copy of your own profile, keeps you signed in
+```
+
+## Settings
+
+The toolbar button opens the settings page. Settings are saved in `browser.storage.local` and apply to every YouTube tab at once.
+
+- **Ad Skid:** on/off and which SponsorBlock categories to skip.
+- **Miniplayer and end state:** miniplayer on/off, autoplay off, playlist advance, Mix queues.
+- **Feed cleanup:** hide watched items, the watched percent threshold, home to Subscriptions.
+- **AI Video Blocker:** native label blocking, soft mode, description matching, blocked and allowed channels, blocked and allowed video IDs with a count and a clear button for each list, and keyword rules.
+- **Backup:** export and import the whole configuration as JSON.
 
 ## Privacy
 
-TubeBear collects no user analytics or telemetry. Video IDs are sent solely to `https://sponsor.ajay.app/api/skipSegments` when SponsorBlock skipping is enabled; all blocklists and preferences stay locally in `browser.storage.local`.
+TubeBear collects no analytics and no telemetry, and it has no server of its own. When SponsorBlock skipping is on, the extension sends the current video ID to `https://sponsor.ajay.app/api/skipSegments` to fetch its segments. Turn the feature off and TubeBear makes no network request at all. Block lists, keywords, and preferences stay in your browser profile.
+
+## Architecture
+
+| File | Role |
+| :--- | :--- |
+| `manifest.json` | Manifest V3 for Firefox, with gecko settings and a background script |
+| `background.js` | Opens the settings page when the page menu asks for it |
+| `content.js` | Reads settings, applies feed rules, and calls the modules |
+| `modules/ad-skid.js` | SponsorBlock lookup, segment skip, skip toast |
+| `modules/miniplayer-killer.js` | Miniplayer button and overlay removal |
+| `modules/end-behavior.js` | Autoplay off, countdown cancel, hold the last frame |
+| `modules/ai-blocker.js` | Card and watch-page filtering, menus, guard banner |
+| `options.html`, `options.js` | Settings page with export and import |
+| `scripts/build-chrome.mjs` | Chromium build: service-worker manifest and PNG icons |
+| `icons/` | SVG icon for Firefox, PNG sizes for Chromium |
+
+The Chromium build swaps `background.scripts` for `background.service_worker`, points the icons at PNG files, and drops the gecko block. Each script starts with a one-line shim that maps `browser` to `chrome` when only `chrome` exists.
+
+## Testing
+
+There is no automated test suite in this repository. The checks before a release are:
+
+```sh
+web-ext lint      # 0 errors, 0 notices, 0 warnings
+web-ext build     # packs the Firefox file
+node scripts/build-chrome.mjs
+```
+
+Then a manual pass on YouTube in Firefox: a sponsored video for the skip toast, a blocked channel for the card filter, the three-dot menu on two cards, the guard banner, and **Watch Anyway**. Chromium support is new in 1.1.0 and is checked for a clean load; the YouTube features are developed and tested on Firefox.
+
+## Bear Built Ecosystem
+
+TubeBear sits alongside the Bear Built suite of local-first tools, each maintained as an independent repository:
+
+| Application | Focus | Repository |
+| :--- | :--- | :--- |
+| **TubeBear** | Local-first YouTube cleanup extension for Firefox and Chromium | **This repository** |
+| **[Kodiak](https://github.com/Aureustaur/Kodiak)** | Local-first AI task delegation workbench and autonomous desktop orchestrator | `Aureustaur/Kodiak` |
+| **[BenchBear](https://github.com/Aureustaur/BenchBear)** | Hardware project wiki, parts inventory, BOMs, and driverless thermal barcode labels | `Aureustaur/BenchBear` |
+| **[ImageBear](https://github.com/Aureustaur/ImageBear)** | Raster and vector image editing, text, layer styles, and animation (`editor-core`) | `Aureustaur/ImageBear` |
+| **[InkBear](https://github.com/Aureustaur/InkBear)** | Layer-based painting and illustration studio built on `editor-core` | `Aureustaur/InkBear` |
+| **[CutBear](https://github.com/Aureustaur/CutBear)** | Sign-vinyl cutting, nesting, preflight, and HP-GL / GP-GL / DMPL plotter output | `Aureustaur/CutBear` |
+| **[SliceBear](https://github.com/Aureustaur/SliceBear)** | Deterministic Rust 3D slicer for TOML-described Klipper/Marlin printers | `Aureustaur/SliceBear` |
+| **[SyncBear](https://github.com/Aureustaur/SyncBear)** | Strictly RAM-capped multi-provider and local/NAS file synchronization engine | `Aureustaur/SyncBear` |
+| **[LaunchBear](https://github.com/Aureustaur/LaunchBear)** | Offline-first Minecraft: Java Edition launcher, CLI and native GUI | `Aureustaur/LaunchBear` |
 
 ## License
 
-MIT — Copyright (c) 2026 Aureus K'Tharr
+MIT — Copyright (c) 2026 Aureus K'Tharr. See [LICENSE](LICENSE).

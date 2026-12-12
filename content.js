@@ -1,4 +1,7 @@
 // TubeBear main coordinator
+// Chrome exposes only chrome.*; Firefox has both names.
+if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
+
 (() => {
   const DEFAULT_CONFIG = {
     schemaVersion: 1,
