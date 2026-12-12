@@ -5,7 +5,7 @@
 
   **Local-first YouTube cleanup for Firefox and Chromium. Skips sponsor segments, kills the miniplayer, holds the last frame, and blocks AI videos. No account, no server, no telemetry.**
 
-  [![Version: v1.1.1](https://img.shields.io/badge/Version-v1.1.1-success.svg)](https://github.com/Aureustaur/TubeBear/releases)
+  [![Version: v1.1.2](https://img.shields.io/badge/Version-v1.1.2-success.svg)](https://github.com/Aureustaur/TubeBear/releases)
   [![Firefox Add-ons](https://img.shields.io/badge/Firefox_Add--ons-Install-FF7139.svg)](https://addons.mozilla.org/firefox/addon/tubebear/)
   [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
   [![Platform: Firefox | Chromium](https://img.shields.io/badge/Platform-Firefox_%7C_Chromium-orange.svg)](#install)
@@ -35,7 +35,7 @@ A video has three jobs on YouTube: play, sell, and pull you into the next one. T
 - **Local AI Video Blocker.**
   - Hides cards that carry a native synthetic/AI disclosure, plus channels, video IDs, and title/description keywords you add.
   - Adds **Block AI Video** and **Block AI Channel** to YouTube's own three-dot menu on every feed card and on the player.
-  - A right-click on a card or the player opens the same actions plus **TubeBear Settings**.
+  - A right-click on a feed card opens the same actions plus **TubeBear Settings**. The player and the page below it keep YouTube's own right-click menu.
   - The watch page gets a **Block AI** button and a guard banner with **Watch Anyway** and **Allow Channel**, so a direct link to a blocked video stops and asks first.
   - An optional soft mode dims clickbait-style AI titles instead of hiding them.
 - **Feed Cleanup.** Hides watched items above a progress threshold and can send the home page (`/`) to Subscriptions.
@@ -48,8 +48,8 @@ Firefox users install TubeBear from [Firefox Add-ons](https://addons.mozilla.org
 | Browser | File or link | Type |
 | :--- | :--- | :--- |
 | Firefox 142 and newer | [Firefox Add-ons listing](https://addons.mozilla.org/firefox/addon/tubebear/) | Signed add-on, updates itself |
-| Firefox, manual load | `tubebear-1.1.1-firefox.zip` | Unsigned file for a temporary add-on or a Developer Edition install |
-| Chrome, Edge, Brave, Vivaldi, Opera, Chromium 88 and newer | `tubebear-1.1.1-chrome.zip` | Unpacked extension folder |
+| Firefox, manual load | `tubebear-1.1.2-firefox.zip` | Unsigned file for a temporary add-on or a Developer Edition install |
+| Chrome, Edge, Brave, Vivaldi, Opera, Chromium 88 and newer | `tubebear-1.1.2-chrome.zip` | Unpacked extension folder |
 
 `SHA256SUMS` on the release page holds the checksum of both files:
 
@@ -69,7 +69,7 @@ The store copy is signed and updates itself when a new version is approved.
 
 **Manual load: temporary add-on (any Firefox, gone when the browser closes):**
 
-1. Download and unzip `tubebear-1.1.1-firefox.zip`. You get a folder with `manifest.json` inside.
+1. Download and unzip `tubebear-1.1.2-firefox.zip`. You get a folder with `manifest.json` inside.
 2. Open `about:debugging#/runtime/this-firefox`.
 3. Press **Load Temporary Add-on…** and pick `manifest.json` inside that folder.
 4. TubeBear appears in the list. Open YouTube and press the TubeBear button in the toolbar to change settings.
@@ -86,7 +86,7 @@ Plain Firefox Release does not allow a permanent unsigned add-on. Use the store 
 
 **Unpacked extension (all Chromium browsers):**
 
-1. Download and unzip `tubebear-1.1.1-chrome.zip`. You get a folder named `tubebear-1.1.1-chrome` with `manifest.json` inside.
+1. Download and unzip `tubebear-1.1.2-chrome.zip`. You get a folder named `tubebear-1.1.2-chrome` with `manifest.json` inside.
 2. Open `chrome://extensions` (or `edge://extensions`, `brave://extensions`).
 3. Turn on **Developer mode**.
 4. Press **Load unpacked** and pick that folder.
@@ -119,9 +119,9 @@ web-ext build --overwrite-dest --ignore-files="README.md" "LICENSE" ".gitignore"
 node scripts/build-chrome.mjs
 
 # Release files for the two browser families
-cp web-ext-artifacts/tubebear-1.1.1.zip dist/tubebear-1.1.1-firefox.zip
-(cd dist && cp -r chrome tubebear-1.1.1-chrome && zip -qr tubebear-1.1.1-chrome.zip tubebear-1.1.1-chrome)
-cd dist && sha256sum tubebear-1.1.1-firefox.zip tubebear-1.1.1-chrome.zip > SHA256SUMS
+cp web-ext-artifacts/tubebear-1.1.2.zip dist/tubebear-1.1.2-firefox.zip
+(cd dist && cp -r chrome tubebear-1.1.2-chrome && zip -qr tubebear-1.1.2-chrome.zip tubebear-1.1.2-chrome)
+cd dist && sha256sum tubebear-1.1.2-firefox.zip tubebear-1.1.2-chrome.zip > SHA256SUMS
 ```
 
 To try the source without packing it:
@@ -176,7 +176,7 @@ Pushing a `v*` tag runs these checks in GitHub Actions, then attaches the two fi
 
 The workflow can also send the release to Firefox Add-ons. Store the API key and secret as repository secrets named `AMO_API_KEY` and `AMO_API_SECRET` (`gh secret set AMO_API_KEY` and `gh secret set AMO_API_SECRET`). With both set, the run uploads the add-on as a listed version and attaches the signed `.xpi` to the release. Review can take longer than the run waits. When that happens the step gives a warning and the run still passes. You can then download the signed file from the add-on page on Firefox Add-ons. Without the secrets, that step is skipped and the rest of the release continues.
 
-After that, a manual pass on YouTube in Firefox: a sponsored video for the skip toast, a blocked channel for the card filter, the three-dot menu on two cards, the guard banner, and **Watch Anyway**. Chromium support is new in 1.1.0 and is checked for a clean load; the YouTube features are developed and tested on Firefox.
+After that, a manual pass on YouTube in Firefox: a sponsored video for the skip toast, a blocked channel for the card filter, the three-dot menu on two cards, the settings gear in fullscreen, a right-click on a card, the guard banner, and **Watch Anyway**. Chromium support is new in 1.1.0 and is checked for a clean load; the YouTube features are developed and tested on Firefox.
 
 ## Bear Built Ecosystem
 
