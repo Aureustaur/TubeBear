@@ -174,7 +174,7 @@ node scripts/build-chrome.mjs
 
 Pushing a `v*` tag runs these checks in GitHub Actions, then attaches the two files and `SHA256SUMS` to the release. The workflow also stops when the tag does not match the manifest version. A failed check ends the run before any file is attached, so a tag cannot publish a broken build. The file is `.github/workflows/release.yml`.
 
-The workflow can also send the release to Firefox Add-ons. Store the API key and secret as repository secrets named `AMO_API_KEY` and `AMO_API_SECRET` (`gh secret set AMO_API_KEY` and `gh secret set AMO_API_SECRET`). With both set, the run signs the add-on as a listed version and attaches the signed `.xpi` to the release. Without them, that step is skipped and the rest of the release continues.
+The workflow can also send the release to Firefox Add-ons. Store the API key and secret as repository secrets named `AMO_API_KEY` and `AMO_API_SECRET` (`gh secret set AMO_API_KEY` and `gh secret set AMO_API_SECRET`). With both set, the run uploads the add-on as a listed version and attaches the signed `.xpi` to the release. Review can take longer than the run waits. When that happens the step gives a warning and the run still passes. You can then download the signed file from the add-on page on Firefox Add-ons. Without the secrets, that step is skipped and the rest of the release continues.
 
 After that, a manual pass on YouTube in Firefox: a sponsored video for the skip toast, a blocked channel for the card filter, the three-dot menu on two cards, the guard banner, and **Watch Anyway**. Chromium support is new in 1.1.0 and is checked for a clean load; the YouTube features are developed and tested on Firefox.
 

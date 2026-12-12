@@ -96,18 +96,31 @@ jobs:
           fi
 
       # Runs only when both AMO secrets exist. A listed signing sends this
-      # version to Firefox Add-ons review.
+      # version to Firefox Add-ons review. Review can take longer than the
+      # web-ext wait, so a timeout gives a warning and not a failed run.
       - name: Sign and upload to Firefox Add-ons (optional)
         if: ${{ env.AMO_API_KEY != '' && env.AMO_API_SECRET != '' }}
         run: |
           set -euo pipefail
+          log=/tmp/web-ext-sign.log
+          set +e
           web-ext sign \
             --source-dir . \
             --artifacts-dir web-ext-artifacts \
             --api-key "$AMO_API_KEY" \
             --api-secret "$AMO_API_SECRET" \
             --channel listed \
-            --ignore-files="README.md" "LICENSE" ".gitignore" "dist" "scripts"
+            --ignore-files="README.md" "LICENSE" ".gitignore" "dist" "scripts" 2>&1 | tee "$log"
+          code=${PIPESTATUS[0]}
+          set -e
+          if [ "$code" -ne 0 ]; then
+            if grep -q "Approval: timeout exceeded" "$log"; then
+              echo "::warning title=Add-ons upload waits for review::The version is uploaded and in review. It is not signed yet. See https://addons.mozilla.org/en-US/developers/addon/tubebear/versions/"
+              exit 0
+            fi
+            echo "::error::The Add-ons upload failed. See the log above."
+            exit "$code"
+          fi
           for xpi in web-ext-artifacts/*.xpi; do
             [ -e "$xpi" ] || continue
             echo "Signed file: $xpi"
