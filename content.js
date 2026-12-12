@@ -66,14 +66,16 @@ if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
     runAll();
   }
 
+  // Write only on change. Every write feeds the page observer, so a repeat
+  // write starts a loop.
   function setFeedHidden(card, hidden) {
     if (hidden) {
-      card.dataset.tubebearFeedHidden = "1";
-      card.style.display = "none";
+      if (card.dataset.tubebearFeedHidden !== "1") card.dataset.tubebearFeedHidden = "1";
+      if (card.style.display !== "none") card.style.display = "none";
       return;
     }
-    delete card.dataset.tubebearFeedHidden;
-    if (!card.dataset.tubebearAiHidden) {
+    if (card.dataset.tubebearFeedHidden) delete card.dataset.tubebearFeedHidden;
+    if (!card.dataset.tubebearAiHidden && card.style.display === "none") {
       card.style.display = "";
     }
   }
@@ -99,7 +101,34 @@ if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
     }
   }
 
+  // The player closes its settings menu when anything else touches its
+  // controls. While a player menu is open, the extension stays away.
+  function playerMenuOpen() {
+    return Array.from(document.querySelectorAll("#movie_player .ytp-popup")).some((popup) => {
+      const rect = popup.getBoundingClientRect();
+      return rect.width > 20 && rect.height > 20;
+    });
+  }
+
+  let menuTimer = null;
+
+  // Skip a run while a player menu is open, then do one run when it closes, so
+  // card hiding, feed cleanup and AI blocking are not left undone.
+  function watchMenuClose() {
+    if (menuTimer) return;
+    menuTimer = setInterval(() => {
+      if (playerMenuOpen()) return;
+      clearInterval(menuTimer);
+      menuTimer = null;
+      runAll();
+    }, 250);
+  }
+
   function runAll() {
+    if (playerMenuOpen()) {
+      watchMenuClose();
+      return;
+    }
     const cfg = window.__leanYtConfig;
     applyFeedRules(cfg.feed);
     window.LeanYTAdSkid?.sync(cfg.adSkid);

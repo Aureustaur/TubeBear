@@ -15,6 +15,16 @@ window.LeanYTEndBehavior = (() => {
     return items.length > 1;
   }
 
+  // The player closes its own menus on a click on a control. Keep our synthetic
+  // click away while one is open. content.js holds back the whole run then;
+  // this is the local net.
+  function playerPopupOpen() {
+    return Array.from(document.querySelectorAll("#movie_player .ytp-popup")).some((popup) => {
+      const rect = popup.getBoundingClientRect();
+      return rect.width > 20 && rect.height > 20;
+    });
+  }
+
   function disableAutoplayToggle() {
     if (window.location.pathname !== "/watch") return;
     const toggle = document.querySelector(
@@ -23,9 +33,9 @@ window.LeanYTEndBehavior = (() => {
     if (!toggle) return;
     const checked = toggle.getAttribute("aria-checked") === "true";
     const pressed = toggle.getAttribute("aria-pressed") === "true";
-    if (checked || pressed) {
-      toggle.click();
-    }
+    if (!checked && !pressed) return;
+    if (playerPopupOpen()) return;
+    toggle.click();
   }
 
   function cancelEndscreenCountdown() {

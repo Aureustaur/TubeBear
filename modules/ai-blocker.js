@@ -62,20 +62,42 @@ window.LeanYTAIBlocker = (() => {
     return new URLSearchParams(window.location.search).get("v");
   }
 
-  function extractCardMeta(card) {
-    const link = card.querySelector('a[href*="/watch?v="], a[href*="/shorts/"]');
-    let vid = null;
-    if (link) {
-      try {
-        const parsedUrl = new URL(link.href, window.location.origin);
-        vid = parsedUrl.searchParams.get("v");
-        if (!vid && parsedUrl.pathname.startsWith("/shorts/")) {
-          vid = parsedUrl.pathname.split("/").filter(Boolean)[1] || null;
-        }
-      } catch (_) {
-        vid = null;
+  const VIDEO_LINK_SELECTOR = 'a[href*="/watch?v="], a[href*="/shorts/"]';
+
+  function videoIdFromLink(link) {
+    try {
+      const parsedUrl = new URL(link.href || link.getAttribute("href") || "", window.location.origin);
+      const vid = parsedUrl.searchParams.get("v");
+      if (vid) return vid;
+      if (parsedUrl.pathname.startsWith("/shorts/")) {
+        return parsedUrl.pathname.split("/").filter(Boolean)[1] || null;
       }
-    }
+    } catch (_) {}
+    return null;
+  }
+
+  // View-model cards sometimes hold an empty href, but the thumbnail image
+  // still carries the video id: i.ytimg.com/vi/<id>/...
+  function videoIdFromThumb(card) {
+    const img = card.querySelector('img[src*="/vi/"], img[src*="/vi_webp/"]');
+    if (!img) return null;
+    const found = (img.src || "").match(/\/(?:vi|vi_webp)\/([\w-]{11})\//);
+    return found ? found[1] : null;
+  }
+
+  function findVideoId(card) {
+    const link = card.querySelector(VIDEO_LINK_SELECTOR);
+    const fromCard = (link && videoIdFromLink(link)) || videoIdFromThumb(card);
+    if (fromCard) return fromCard;
+    // Some view models keep the title link on the outer card, not inside it.
+    const outer = card.parentElement ? card.parentElement.closest(CARD_SELECTOR) : null;
+    if (!outer) return null;
+    const outerLink = outer.querySelector(VIDEO_LINK_SELECTOR);
+    return (outerLink && videoIdFromLink(outerLink)) || videoIdFromThumb(outer);
+  }
+
+  function extractCardMeta(card) {
+    const vid = findVideoId(card);
 
     const channelEl = card.querySelector(
       [
@@ -383,7 +405,9 @@ window.LeanYTAIBlocker = (() => {
       const current = menuTargetFor(popup);
       const matches = Boolean(current) && targetKey(current.meta) === key;
 
-      closeNativeMenus();
+      // Escape closes the menu, as a user would. A made-up click on the page
+      // would also close the player's own settings menu.
+      visibleMenuPopups().forEach(pressEscapeOn);
       if (!matches) return;
       try {
         await action.run();
@@ -397,26 +421,6 @@ window.LeanYTAIBlocker = (() => {
     try {
       el.dispatchEvent(new KeyboardEvent("keydown", opts));
     } catch (_) {}
-  }
-
-  function clickOutside() {
-    const opts = { bubbles: true, cancelable: true, composed: true };
-    try {
-      document.body.dispatchEvent(new MouseEvent("mousedown", opts));
-      document.body.dispatchEvent(new MouseEvent("click", opts));
-    } catch (_) {}
-  }
-
-  // YouTube closes a menu on Escape or on a click outside it. Do the same.
-  function closeNativeMenus() {
-    const menus = visibleMenuPopups();
-    if (!menus.length) return;
-
-    menus.forEach(pressEscapeOn);
-
-    setTimeout(() => {
-      if (visibleMenuPopups().length) clickOutside();
-    }, 100);
   }
 
   function injectNativeMenuItems(cfg) {
@@ -447,12 +451,12 @@ window.LeanYTAIBlocker = (() => {
 
   function setCardHidden(cardEl, hidden) {
     if (hidden) {
-      cardEl.dataset.tubebearAiHidden = "1";
-      cardEl.style.display = "none";
+      if (cardEl.dataset.tubebearAiHidden !== "1") cardEl.dataset.tubebearAiHidden = "1";
+      if (cardEl.style.display !== "none") cardEl.style.display = "none";
       return;
     }
-    delete cardEl.dataset.tubebearAiHidden;
-    if (!cardEl.dataset.tubebearFeedHidden) {
+    if (cardEl.dataset.tubebearAiHidden) delete cardEl.dataset.tubebearAiHidden;
+    if (!cardEl.dataset.tubebearFeedHidden && cardEl.style.display === "none") {
       cardEl.style.display = "";
     }
   }
@@ -473,7 +477,7 @@ window.LeanYTAIBlocker = (() => {
 
       if (isAllowlisted(vid, channelText, channelHandle, cfg)) {
         setCardHidden(outerCard, false);
-        outerCard.style.opacity = "";
+        if (outerCard.style.opacity) outerCard.style.opacity = "";
         delete outerCard.dataset.leanytAiFlagged;
         return;
       }
@@ -491,7 +495,7 @@ window.LeanYTAIBlocker = (() => {
       setCardHidden(outerCard, false);
 
       if (cfg.enableHeuristicBadge && hasSoftHeuristic(titleText)) {
-        outerCard.style.opacity = "0.55";
+        if (outerCard.style.opacity !== "0.55") outerCard.style.opacity = "0.55";
         outerCard.dataset.leanytAiFlagged = "1";
       } else if (outerCard.dataset.leanytAiFlagged) {
         outerCard.style.opacity = "";
@@ -525,8 +529,12 @@ window.LeanYTAIBlocker = (() => {
     if (!ownerHost) return;
 
     if (existingBtn) {
-      existingBtn.dataset.channelTarget = targetChannel;
-      existingBtn.textContent = `Block AI (${targetChannel})`;
+      // Write only on a real change. A repeat text write is a DOM change, and
+      // the page observer turns that into another pass.
+      if (existingBtn.dataset.channelTarget !== targetChannel) {
+        existingBtn.dataset.channelTarget = targetChannel;
+        if (!existingBtn.disabled) existingBtn.textContent = `Block AI (${targetChannel})`;
+      }
       return;
     }
 
@@ -666,23 +674,12 @@ window.LeanYTAIBlocker = (() => {
         const targetNode = ev.target instanceof Element ? ev.target : ev.target?.parentElement;
         if (!targetNode) return;
 
+        // Cards only. On the player the right click stays YouTube's own.
         const card = findCardFromNode(targetNode);
-        if (card) {
-          const meta = extractCardMeta(card);
-          if (meta.vid || meta.channelText || meta.channelHandle || meta.titleText) {
-            openContextMenu(ev, meta, card, aiCfg);
-          }
-          return;
-        }
-
-        if (
-          window.location.pathname === "/watch" &&
-          (targetNode.closest("#movie_player, ytd-player, ytd-watch-metadata, #below"))
-        ) {
-          const meta = extractWatchMeta();
-          if (meta.vid || meta.channelText || meta.channelHandle) {
-            openContextMenu(ev, meta, null, aiCfg);
-          }
+        if (!card) return;
+        const meta = extractCardMeta(card);
+        if (meta.vid || meta.channelText || meta.channelHandle || meta.titleText) {
+          openContextMenu(ev, meta, card, aiCfg);
         }
       },
       true

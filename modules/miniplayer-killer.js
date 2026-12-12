@@ -19,8 +19,13 @@ window.LeanYTMiniplayerKiller = (() => {
       );
     }
 
+    // YouTube keeps ytd-miniplayer in the page all the time. On a live page it
+    // is display:none with no "active" attribute, so open means a real box.
     const mini = document.querySelector("ytd-miniplayer");
-    if (mini) {
+    if (!mini) return;
+    const rect = mini.getBoundingClientRect();
+    const isOpen = mini.hasAttribute("active") || (rect.width > 0 && rect.height > 0);
+    if (isOpen) {
       if (cfg.removeElement !== false) {
         mini.remove();
       } else {
