@@ -102,8 +102,8 @@ Firefox needs `web-ext`. Chromium needs Node.js 20 or newer, and `zip` to make t
 
 ```sh
 # Firefox: lint and pack tubebear-<version>.zip
-web-ext lint --ignore-files="README.md" "LICENSE" ".gitignore"
-web-ext build --overwrite-dest --ignore-files="README.md" "LICENSE" ".gitignore"
+web-ext lint --ignore-files="README.md" "LICENSE" ".gitignore" "dist" "scripts"
+web-ext build --overwrite-dest --ignore-files="README.md" "LICENSE" ".gitignore" "dist" "scripts"
 
 # Chromium: writes dist/chrome with a service-worker manifest and PNG icons
 node scripts/build-chrome.mjs
@@ -158,7 +158,7 @@ There is no automated test suite in this repository. The checks before a release
 
 ```sh
 web-ext lint      # 0 errors, 0 notices, 0 warnings
-web-ext build     # packs the Firefox file
+web-ext build     # packs the Firefox file (add --ignore-files="dist" "scripts")
 node scripts/build-chrome.mjs
 ```
 
