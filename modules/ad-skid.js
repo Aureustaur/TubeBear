@@ -23,6 +23,12 @@ window.LeanYTAdSkid = (() => {
     return new URLSearchParams(window.location.search).get("v");
   }
 
+  function clockStamp() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  }
+
   function showSkipToast(category, skippedSec) {
     const nowMs = Date.now();
     if (nowMs - lastToastAt < 1200) return;
@@ -38,7 +44,11 @@ window.LeanYTAdSkid = (() => {
 
     toast = document.createElement("div");
     toast.id = "tubebear-skip-toast";
-    toast.textContent = `TubeBear: ${label}${durText}`;
+    toast.textContent = `TubeBear: ${label}${durText} `;
+    const stamp = document.createElement("span");
+    stamp.textContent = `[${clockStamp()}]`;
+    stamp.style.cssText = "opacity:0.65;font-weight:500;font-variant-numeric:tabular-nums";
+    toast.appendChild(stamp);
     toast.style.cssText = [
       "position:fixed",
       "bottom:74px",
