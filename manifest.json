@@ -1,0 +1,62 @@
+{
+  "manifest_version": 3,
+  "name": "TubeBear",
+  "version": "1.1.0",
+  "description": "Ad skid via SponsorBlock, miniplayer killer, playlist-aware stop-and-sit end state, and local AI video blocker.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "tubebear@morninglion.local",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
+  },
+  "icons": {
+    "48": "icons/tubebear.svg",
+    "96": "icons/tubebear.svg"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "*://*.youtube.com/*",
+    "https://sponsor.ajay.app/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "action": {
+    "default_title": "TubeBear Settings",
+    "default_popup": "options.html",
+    "default_icon": {
+      "48": "icons/tubebear.svg"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.youtube.com/*"
+      ],
+      "js": [
+        "modules/ad-skid.js",
+        "modules/miniplayer-killer.js",
+        "modules/end-behavior.js",
+        "modules/ai-blocker.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+web-ext-artifacts/
+.freebuff/
+*.xpi
+*.zip
+.DS_Store
+Thumbs.db
+*~
+*.swp

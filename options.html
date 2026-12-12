@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>TubeBear Options</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #141619;
+      --card: #1d2025;
+      --border: #2f353d;
+      --text: #eef1f5;
+      --muted: #9aa4b2;
+      --accent: #4ea1ff;
+    }
+    body {
+      margin: 0;
+      padding: 18px;
+      min-width: 460px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+    p.sub {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 1.08rem;
+    }
+    label.row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 7px 0;
+      cursor: pointer;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 6px 14px;
+      margin-top: 8px;
+    }
+    .field {
+      margin-top: 10px;
+    }
+    .field label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .hint {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    textarea, input[type="number"] {
+      width: 100%;
+      box-sizing: border-box;
+      background: #101215;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.92rem;
+    }
+    textarea {
+      min-height: 74px;
+      resize: vertical;
+    }
+    input[type="number"] {
+      max-width: 120px;
+    }
+    .inline-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    button {
+      background: var(--accent);
+      color: #0b1220;
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #2a3038;
+      color: var(--text);
+    }
+    button.small {
+      padding: 6px 11px;
+      font-size: 0.86rem;
+    }
+    #status {
+      color: #6ee7b7;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>TubeBear Settings</h1>
+        <p class="sub">Local-first YouTube cleanup. Saves directly to browser.storage.local.</p>
+      </div>
+      <button id="openFullTabBtn" class="secondary small" type="button">Open Full Tab</button>
+    </header>
+
+    <section>
+      <h2>Ad Skid (SponsorBlock)</h2>
+      <label class="row"><input type="checkbox" id="adSkidEnabled" /> Enable SponsorBlock segment skipping</label>
+      <div class="grid">
+        <label class="row"><input type="checkbox" class="sb-cat" value="sponsor" /> Sponsor</label>
+        <label class="row"><input type="checkbox" class="sb-cat" value="selfpromo" /> Unpaid / Self-Promo</label>
+        <label class="row"><input type="checkbox" class="sb-cat" value="interaction" /> Interaction Reminder</label>
+        <label class="row"><input type="checkbox" class="sb-cat" value="intro" /> Intro / Intermission</label>
+        <label class="row"><input type="checkbox" class="sb-cat" value="outro" /> Outro / Endcards</label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Miniplayer &amp; End-of-Video Behavior</h2>
+      <label class="row"><input type="checkbox" id="miniplayerEnabled" /> Kill miniplayer pop-out &amp; button</label>
+      <label class="row"><input type="checkbox" id="endBehaviorEnabled" /> Stop and sit on final frame when video ends</label>
+      <label class="row"><input type="checkbox" id="disableAutoplay" /> Force YouTube autoplay toggle off</label>
+      <label class="row"><input type="checkbox" id="allowPlaylists" /> Allow advancing inside active playlists (list=...)</label>
+      <label class="row"><input type="checkbox" id="allowMixPlaylists" /> Also allow auto-generated Mix/Radio queues (list=RD...)</label>
+    </section>
+
+    <section>
+      <h2>Feed Cleanup</h2>
+      <label class="row"><input type="checkbox" id="hideWatched" /> Hide watched videos from feed</label>
+      <label class="row"><input type="checkbox" id="redirectHome" /> Redirect Home (/) directly to Subscriptions</label>
+      <div class="field">
+        <label for="watchedThreshold">Watched progress threshold (%)</label>
+        <input type="number" id="watchedThreshold" min="10" max="100" step="5" />
+      </div>
+    </section>
+
+    <section>
+      <h2>AI Video Blocker</h2>
+      <label class="row"><input type="checkbox" id="aiEnabled" /> Enable AI video filtering</label>
+      <label class="row"><input type="checkbox" id="blockNativeDisclosure" /> Block videos with native synthetic/AI disclosure labels</label>
+      <label class="row"><input type="checkbox" id="enableHeuristicBadge" /> Dim borderline clickbait/AI trope titles instead of hiding</label>
+      <label class="row"><input type="checkbox" id="searchDescription" /> Match keyword rules against watch-page description too</label>
+
+      <div class="field">
+        <label for="blockedChannels">Blocked Channels (one per line, name or @handle)</label>
+        <textarea id="blockedChannels" placeholder="@ExampleAIChannel"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="allowedChannels">Allowed Channels (one per line, overrides block rules)</label>
+        <textarea id="allowedChannels" placeholder="@TrustedCreator"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="blockedVideoIds">Blocked Video IDs (one per line)</label>
+        <div class="hint">Added by the feed right-click menu or the video's <strong>...</strong> menu.</div>
+        <textarea id="blockedVideoIds" placeholder="dQw4w9WgXcQ"></textarea>
+        <div class="inline-row">
+          <button id="clearBlockedVideosBtn" class="secondary small" type="button">Clear Blocked Video IDs</button>
+          <span class="hint" id="blockedVideosCount"></span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="allowedVideoIds">Allowed Video IDs (one per line, added via "Watch Anyway")</label>
+        <textarea id="allowedVideoIds" placeholder="dQw4w9WgXcQ"></textarea>
+        <div class="inline-row">
+          <button id="clearAllowedVideosBtn" class="secondary small" type="button">Clear Allowed Video IDs</button>
+          <span class="hint" id="allowedVideosCount"></span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="keywordRules">Blocked Title/Text Keywords (one per line)</label>
+        <div class="hint">Plain text matches case-insensitively (e.g. <code>ai generated</code>, <code>#aislop</code>).</div>
+        <textarea id="keywordRules" placeholder="ai generated&#10;made with sora"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <h2>Backup &amp; Restore (JSON)</h2>
+      <div class="hint">Export or import your complete TubeBear settings and blocklists.</div>
+      <div class="inline-row">
+        <button id="exportJsonBtn" class="secondary small" type="button">Export JSON File</button>
+        <button id="importJsonBtn" class="secondary small" type="button">Import JSON File</button>
+        <input type="file" id="importJsonFile" accept="application/json,.json" hidden />
+      </div>
+    </section>
+
+    <div class="actions">
+      <button id="saveBtn" type="button">Save Settings</button>
+      <button id="resetBtn" class="secondary" type="button">Reset Defaults</button>
+      <span id="status" role="status" aria-live="polite"></span>
+    </div>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>
