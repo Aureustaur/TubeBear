@@ -50,6 +50,19 @@ window.LeanYTAIBlocker = (() => {
     }
   }
 
+  // The hover preview player covers the picture but is not a child of the
+  // card, so a right click on the picture gives the player as the target.
+  // Look through the stack at the pointer and take the first card in it.
+  function findCardAtPoint(ev) {
+    if (typeof document.elementsFromPoint !== "function") return null;
+    const stack = document.elementsFromPoint(ev.clientX || 0, ev.clientY || 0) || [];
+    for (const node of stack) {
+      const card = findCardFromNode(node);
+      if (card) return card;
+    }
+    return null;
+  }
+
   function getLatestAiConfig(fallbackCfg) {
     return window.__leanYtConfig?.aiBlocker || fallbackCfg || {};
   }
@@ -675,7 +688,9 @@ window.LeanYTAIBlocker = (() => {
         if (!targetNode) return;
 
         // Cards only. On the player the right click stays YouTube's own.
-        const card = findCardFromNode(targetNode);
+        // A hover preview hides the card element, so fall back to the stack
+        // under the pointer before giving up.
+        const card = findCardFromNode(targetNode) || findCardAtPoint(ev);
         if (!card) return;
         const meta = extractCardMeta(card);
         if (meta.vid || meta.channelText || meta.channelHandle || meta.titleText) {
