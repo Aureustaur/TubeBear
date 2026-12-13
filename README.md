@@ -29,7 +29,7 @@ A video has three jobs on YouTube: play, sell, and pull you into the next one. T
 
 ## Features
 
-- **Ad Skid (SponsorBlock).** Skips `sponsor`, `selfpromo`, and `interaction` segments through `sponsor.ajay.app`, with optional `intro` and `outro` categories. A small toast shows what was skipped and its place in the video, for example `TubeBear: Sponsor segment skipped 14:20 to 15:30`. The toast is inside the player, so it also shows in fullscreen.
+- **Ad Skid (SponsorBlock).** Skips paid `sponsor` segments through `sponsor.ajay.app`. `selfpromo`, `interaction`, `intro`, and `outro` are opt-in, so a short merch plug (for example the LTT screwdriver) is not cut out. A small toast shows what was skipped and its place in the video, for example `TubeBear: Sponsor segment skipped 14:20 to 15:30`. The toast is inside the player, so it also shows in fullscreen.
 - **Miniplayer Killer.** Blocks the miniplayer button and removes a docked miniplayer when you leave a video.
 - **Stop-and-Sit End State.** Turns autoplay off and holds a standalone video on its last frame instead of jumping to Up Next or the home feed. Videos inside a playlist (`list=...`) still advance, and Mix/Radio queues are opt-in.
 - **Local AI Video Blocker.**
@@ -272,7 +272,7 @@ web-ext run --firefox-profile default-release # copy of your own profile, keeps 
 
 The toolbar button opens the settings page. Settings are saved in `browser.storage.local` and apply to every YouTube tab at once.
 
-- **Ad Skid:** on/off and which SponsorBlock categories to skip.
+- **Ad Skid:** on/off and which SponsorBlock categories to skip. Only `sponsor` is on by default. Upgrade from version 1 moves the old default set to this one, but keeps any set you chose yourself.
 - **Miniplayer and end state:** miniplayer on/off, autoplay off, playlist advance, Mix queues.
 - **Feed cleanup:** hide watched items, the watched percent threshold, home to Subscriptions.
 - **AI Video Blocker:** native label blocking, soft mode, description matching, blocked channels, AI-safe channels, blocked and allowed video IDs with a count and a clear button for each list, and keyword rules.

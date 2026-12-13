@@ -168,7 +168,7 @@ window.LeanYTAdSkid = (() => {
     const vid = getVideoId();
     if (vid !== currentVideoId) {
       currentVideoId = vid;
-      await loadSegments(vid, cfg.categories || ["sponsor", "selfpromo", "interaction"]);
+      await loadSegments(vid, cfg.categories || ["sponsor"]);
     }
     bindVideo(cfg);
   }
