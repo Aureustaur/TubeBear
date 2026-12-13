@@ -289,6 +289,7 @@ TubeBear collects no analytics and no telemetry, and it has no server of its own
 | :--- | :--- |
 | `manifest.json` | Manifest V3 for Firefox, with gecko settings and a background script |
 | `background.js` | Opens the settings page when the page menu asks for it |
+| `modules/config.js` | Defaults, merge, and the schema migration, shared by the content scripts and the settings page |
 | `content.js` | Reads settings, applies feed rules, and calls the modules |
 | `modules/ad-skid.js` | SponsorBlock lookup, segment skip, skip toast |
 | `modules/miniplayer-killer.js` | Miniplayer button and overlay removal |

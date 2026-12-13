@@ -1,46 +1,8 @@
 // Chrome exposes only chrome.*; Firefox has both names.
 if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
 
-const SCHEMA_VERSION = 2;
-// Version 1 skipped these three by default. Version 2 skips paid sponsor
-// reads only, because self-promo segments are often a short merch plug.
-const OLD_DEFAULT_CATEGORIES = "interaction,selfpromo,sponsor";
-
-const DEFAULT_CONFIG = {
-  schemaVersion: SCHEMA_VERSION,
-  adSkid: {
-    enabled: true,
-    categories: ["sponsor"],
-    minSkipSec: 0.5,
-    endGuardSec: 0.5
-  },
-  miniplayerKiller: {
-    enabled: true,
-    removeElement: true
-  },
-  endBehavior: {
-    enabled: true,
-    disableAutoplay: true,
-    allowPlaylists: true,
-    allowMixPlaylists: false
-  },
-  aiBlocker: {
-    enabled: true,
-    blockNativeDisclosure: true,
-    enableHeuristicBadge: false,
-    searchDescriptionForKeywords: false,
-    blockedChannels: [],
-    allowedChannels: [],
-    allowedVideoIds: [],
-    blockedVideoIds: [],
-    keywordRules: []
-  },
-  feed: {
-    hideWatched: true,
-    watchedThresholdPct: 85,
-    redirectHomeToSubscriptions: false
-  }
-};
+// Defaults and the schema migration come from the shared module.
+const { SCHEMA_VERSION, DEFAULT_CONFIG, mergeConfig } = globalThis.LeanYtConfig;
 
 const MANAGED_LISTS = [
   { key: "blockedChannels", label: "Blocked channels", type: "channel-block" },
@@ -69,29 +31,6 @@ function setStatus(message) {
       status.textContent = "";
     }
   }, 2500);
-}
-
-function adSkidConfig(storedAd, storedSchema) {
-  const ad = { ...DEFAULT_CONFIG.adSkid, ...(storedAd || {}) };
-  const schema = Number(storedSchema) || 1;
-  if (schema < SCHEMA_VERSION && Array.isArray(ad.categories)) {
-    if ([...ad.categories].sort().join(",") === OLD_DEFAULT_CATEGORIES) {
-      ad.categories = [...DEFAULT_CONFIG.adSkid.categories];
-    }
-  }
-  return ad;
-}
-
-function mergeConfig(stored) {
-  const s = stored || {};
-  return {
-    schemaVersion: SCHEMA_VERSION,
-    adSkid: adSkidConfig(s.adSkid, s.schemaVersion),
-    miniplayerKiller: { ...DEFAULT_CONFIG.miniplayerKiller, ...(s.miniplayerKiller || {}) },
-    endBehavior: { ...DEFAULT_CONFIG.endBehavior, ...(s.endBehavior || {}) },
-    aiBlocker: { ...DEFAULT_CONFIG.aiBlocker, ...(s.aiBlocker || {}) },
-    feed: { ...DEFAULT_CONFIG.feed, ...(s.feed || {}) }
-  };
 }
 
 const COUNTED_LISTS = [

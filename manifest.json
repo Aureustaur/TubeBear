@@ -50,6 +50,7 @@
         "*://*.youtube.com/*"
       ],
       "js": [
+        "modules/config.js",
         "modules/ad-skid.js",
         "modules/miniplayer-killer.js",
         "modules/end-behavior.js",
