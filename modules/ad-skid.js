@@ -166,9 +166,15 @@ window.LeanYTAdSkid = (() => {
     if (!cfg || !cfg.enabled) return;
     if (window.location.pathname !== "/watch" && !window.location.pathname.startsWith("/shorts/")) return;
     const vid = getVideoId();
+    // The default comes from modules/config.js, so the list is named once.
+    const configured = cfg.categories;
+    const fallback = globalThis.LeanYtConfig?.DEFAULT_CONFIG?.adSkid?.categories;
+    const categories = Array.isArray(configured) && configured.length ? configured : fallback || [];
     if (vid !== currentVideoId) {
       currentVideoId = vid;
-      await loadSegments(vid, cfg.categories || ["sponsor"]);
+      if (categories.length) {
+        await loadSegments(vid, categories);
+      }
     }
     bindVideo(cfg);
   }
