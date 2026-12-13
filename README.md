@@ -230,6 +230,16 @@ The Firefox Add-ons listing is the only install that updates itself and carries 
 - **The right-click menu is on cards only.** A feed card gets **Block AI Video**, **Block AI Channel**, **TubeBear Settings** and **Cancel**. The player and the page below it keep YouTube's own right-click menu. This is on purpose: the player needs its own menu for quality and speed.
 - **The three-dot menu carries two extra items.** On feed cards and on the watch page, the two TubeBear items sit at the top of YouTube's own menu.
 - **A YouTube change can break a feature.** The miniplayer, the end screen, the three-dot menu and the card filter are the most likely places to break, and they stay broken until a fix ships. There is no automated test suite; each release gets a manual pass.
+- **A TubeBear button that does nothing shows a bad settings store.** Firefox then drops every settings write, so the click changes nothing and shows no error. Stop Firefox, move the TubeBear storage folder out of the profile, and start again. The default settings come back, and the buttons work.
+
+  ```sh
+  PROFILE=$HOME/.mozilla/firefox/<profile-folder>
+  UUID=$(grep -o 'tubebear@morninglion.local[^,]*' "$PROFILE/prefs.js" | tail -1 | sed 's/.*local[^:]*://; s/[^0-9a-f-]//g')
+  mkdir -p /tmp/tubebear-storage
+  mv "$PROFILE/storage/default/moz-extension+++$UUID"* /tmp/tubebear-storage/
+  ```
+
+  Start Firefox after that. TubeBear makes the storage folder again on its first write.
 - **Chromium is checked for a clean load only.** The YouTube features are developed and tested on Firefox.
 
 ## Build and package
