@@ -177,9 +177,24 @@ PY
 | :--- | :--- |
 | Bookmarks and history | The two counts match the old profile. No `places.sqlite.corrupt` file appears after the first start. |
 | Cookies | The count is not zero, and the sites you use are in the list. |
-| Add-ons | `about:addons` shows your old list, and TubeBear shows a version with a build number and is on. |
-| TubeBear state | `extensions.json` in the new profile shows TubeBear with `"active": true` and `"signedState": 0`. |
+| Add-ons | `about:addons` shows your old list. TubeBear is in it with its toggle on, and with a warning that TubeBear could not be verified. The card shows the name only, not the version. |
+| TubeBear version | `extensions.json` in the new profile shows the build number, for example `1.1.2.797124641`. The last part is the time of the build, so it changes on each install. |
+| TubeBear state | The same file shows TubeBear with `"active": true` and `"signedState": 0`. |
 | Sign-in | YouTube and one saved login still work. |
+
+On Firefox 153 the add-on card in `about:addons` has no version line. Read the version from the profile file:
+
+```sh
+DST=$HOME/.mozilla/firefox/tubebear-esr.default
+python3 - "$DST" <<'PY'
+import json, os, sys
+profile = sys.argv[1]
+data = json.load(open(os.path.join(profile, "extensions.json")))
+for addon in data["addons"]:
+    if addon["id"] == "tubebear@morninglion.local":
+        print(addon["version"], "| active:", addon["active"], "| signedState:", addon["signedState"])
+PY
+```
 
 The run on this machine came out like this: 781 bookmarks and 65,188 history rows before and after the first start, no corrupt file, 1,420 cookies on 403 sites, and 20 of 26 add-ons active. The counts grow as you browse, so your own numbers can differ; what matters is that they match before and after the copy.
 
