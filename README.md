@@ -84,10 +84,10 @@ Plain Firefox Release does not allow a permanent unsigned add-on. Use the store 
 
 **Local build, kept installed (Firefox ESR, Developer Edition or Nightly):** run `./scripts/install-local.sh` to build this folder and copy it into your Firefox profile. The profile must allow unsigned add-ons: set `xpinstall.signatures.required` to `false` in its `user.js`. A release Firefox refuses the build, and the script stops with a message when that is the case.
 
-The script reads the profile from `profiles.ini`, or from `FIREFOX_PROFILE`. To avoid typing the path each time, keep the path in `~/.config/tubebear/amo.env`:
+The script looks at `profiles.ini` and at every profile folder under `~/.mozilla/firefox`, and it takes the first profile that allows an unsigned build. So a copied ESR profile wins over the release profile, and a plain run needs no setting. Set `FIREFOX_PROFILE` only when you want a different profile, for example:
 
 ```sh
-FIREFOX_PROFILE=/home/you/.mozilla/firefox/your-profile
+FIREFOX_PROFILE=/home/you/.mozilla/firefox/your-profile ./scripts/install-local.sh
 ```
 
 Each build gets its own version number, so Firefox treats it as an update. Quit Firefox and start it again to load it. Run the script again after you change the source.

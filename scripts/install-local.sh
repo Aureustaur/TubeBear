@@ -21,65 +21,107 @@ if [ -f "$ENV_FILE" ]; then
   FILE_PROFILE=${FILE_PROFILE#\"}
 fi
 
-# Read the profile list the same way Firefox does: the default of the current
-# install first, then a profile marked Default=1.
-find_profile() {
+# List every usable profile, best first: the ones that allow an unsigned
+# add-on, then the default of the current install, then a profile marked
+# Default=1, then the rest of profiles.ini, then any profile folder that
+# profiles.ini does not list (a copied ESR profile is one of those).
+find_profiles() {
   python3 - "$PROFILES_INI" "$PROFILE_ROOT" <<'PY'
 import configparser
 import os
 import sys
 
 ini, root = sys.argv[1], sys.argv[2]
-if not os.path.isfile(ini):
-    sys.exit(0)
-
-parser = configparser.RawConfigParser()
-try:
-    parser.read(ini)
-except configparser.Error:
-    sys.exit(0)
-
-profiles = []
-install_default = ""
-for section in parser.sections():
-    if section.startswith("Install"):
-        install_default = (parser.get(section, "Default", fallback="") or "").strip()
-    elif section.startswith("Profile"):
-        path = (parser.get(section, "Path", fallback="") or "").strip()
-        if not path:
-            continue
-        relative = (parser.get(section, "IsRelative", fallback="1") or "1").strip() != "0"
-        is_default = (parser.get(section, "Default", fallback="0") or "0").strip() == "1"
-        full = os.path.normpath(os.path.join(root, path) if relative else path)
-        profiles.append({"key": path, "full": full, "default": is_default})
 
 def usable(path):
     return os.path.isdir(path) and os.path.isfile(os.path.join(path, "prefs.js"))
 
-order = []
+def allows_unsigned(path):
+    for name in ("user.js", "prefs.js"):
+        target = os.path.join(path, name)
+        if not os.path.isfile(target):
+            continue
+        try:
+            text = open(target, encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        for line in text.splitlines():
+            if "xpinstall.signatures.required" in line and "false" in line:
+                return True
+    return False
+
+profiles = []
+install_default = ""
+if os.path.isfile(ini):
+    parser = configparser.RawConfigParser()
+    try:
+        parser.read(ini)
+    except configparser.Error:
+        parser = None
+    if parser is not None:
+        for section in parser.sections():
+            if section.startswith("Install"):
+                install_default = (parser.get(section, "Default", fallback="") or "").strip()
+            elif section.startswith("Profile"):
+                path = (parser.get(section, "Path", fallback="") or "").strip()
+                if not path:
+                    continue
+                relative = (parser.get(section, "IsRelative", fallback="1") or "1").strip() != "0"
+                is_default = (parser.get(section, "Default", fallback="0") or "0").strip() == "1"
+                full = os.path.normpath(os.path.join(root, path) if relative else path)
+                profiles.append({"key": path, "full": full, "default": is_default})
+
+preferred = []
 if install_default:
     wanted = os.path.normpath(os.path.join(root, install_default))
-    order += [p["full"] for p in profiles if p["key"] == install_default or p["full"] == wanted]
-order += [p["full"] for p in profiles if p["default"]]
-order += [p["full"] for p in profiles]
+    preferred += [p["full"] for p in profiles if p["key"] == install_default or p["full"] == wanted]
+preferred += [p["full"] for p in profiles if p["default"]]
+preferred += [p["full"] for p in profiles]
 
-for path in order:
-    if usable(path):
-        print(path)
-        break
+seen = set()
+final = []
+for path in preferred + (sorted(
+        os.path.join(root, name) for name in os.listdir(root) if os.path.isdir(os.path.join(root, name)))
+        if os.path.isdir(root) else []):
+    if path in seen or not usable(path):
+        continue
+    seen.add(path)
+    final.append(path)
+
+final.sort(key=lambda p: 0 if allows_unsigned(p) else 1)
+for path in final:
+    print(path)
 PY
 }
 
 # ESR, Developer Edition and Nightly accept an unsigned build once the
 # preference is off. Release Firefox never does.
-allows_unsigned() {
+profile_allows_unsigned() {
   grep -qs 'xpinstall.signatures.required"[[:space:]]*,[[:space:]]*false' \
-    "$PROFILE/user.js" "$PROFILE/prefs.js" 2>/dev/null
+    "$1/user.js" "$1/prefs.js" 2>/dev/null
+}
+
+allows_unsigned() {
+  profile_allows_unsigned "$PROFILE"
 }
 
 PROFILE="${FIREFOX_PROFILE:-$FILE_PROFILE}"
 if [ -z "$PROFILE" ]; then
-  PROFILE=$(find_profile || true)
+  # A plain run takes the first profile that can keep an unsigned build, so
+  # the copied ESR profile wins over the release one.
+  CANDIDATES=()
+  while IFS= read -r candidate; do
+    [ -n "$candidate" ] && CANDIDATES+=("$candidate")
+  done < <(find_profiles)
+  for candidate in "${CANDIDATES[@]:-}"; do
+    if [ -n "$candidate" ] && profile_allows_unsigned "$candidate"; then
+      PROFILE="$candidate"
+      break
+    fi
+  done
+  if [ -z "${PROFILE:-}" ] && [ "${#CANDIDATES[@]}" -gt 0 ]; then
+    PROFILE="${CANDIDATES[0]}"
+  fi
 fi
 
 if [ -z "${PROFILE:-}" ] || [ ! -d "$PROFILE" ]; then
