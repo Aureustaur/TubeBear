@@ -17,9 +17,10 @@ window.LeanYTEndBehavior = (() => {
 
   // The player closes its own menus on a click on a control. Keep our synthetic
   // click away while one is open. content.js holds back the whole run then;
-  // this is the local net.
+  // this is the local net. The right-click menu sits on the page body, not
+  // inside the player, so look at the whole page.
   function playerPopupOpen() {
-    return Array.from(document.querySelectorAll("#movie_player .ytp-popup")).some((popup) => {
+    return Array.from(document.querySelectorAll(".ytp-popup")).some((popup) => {
       const rect = popup.getBoundingClientRect();
       return rect.width > 20 && rect.height > 20;
     });

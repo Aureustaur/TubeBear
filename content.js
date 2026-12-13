@@ -101,10 +101,11 @@ if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
     }
   }
 
-  // The player closes its settings menu when anything else touches its
-  // controls. While a player menu is open, the extension stays away.
+  // The player closes its menus when anything else touches its controls.
+  // While a player menu is open, the extension stays away. The context menu
+  // sits on the page body, not inside the player, so look at the whole page.
   function playerMenuOpen() {
-    return Array.from(document.querySelectorAll("#movie_player .ytp-popup")).some((popup) => {
+    return Array.from(document.querySelectorAll(".ytp-popup")).some((popup) => {
       const rect = popup.getBoundingClientRect();
       return rect.width > 20 && rect.height > 20;
     });
