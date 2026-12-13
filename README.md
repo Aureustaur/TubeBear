@@ -125,6 +125,7 @@ cp -a "$SRC/extensions" "$DST/extensions"
 **3. Allow an unsigned add-on in that profile only:**
 
 ```sh
+DST=$HOME/.mozilla/firefox/tubebear-esr.default
 cat > "$DST/user.js" <<'EOF'
 user_pref("xpinstall.signatures.required", false);
 user_pref("extensions.autoDisableScopes", 0);
@@ -134,13 +135,15 @@ EOF
 **4. Put the TubeBear build in it:**
 
 ```sh
-echo "FIREFOX_PROFILE=$DST" >> ~/.config/tubebear/amo.env
 ./scripts/install-local.sh
 ```
+
+The script finds a profile that allows an unsigned build, so it takes the ESR profile by itself. If you keep a second profile like that, name this one instead: `FIREFOX_PROFILE=$HOME/.mozilla/firefox/tubebear-esr.default ./scripts/install-local.sh`.
 
 **5. Start it with that profile.** A menu entry saves typing:
 
 ```sh
+DST=$HOME/.mozilla/firefox/tubebear-esr.default
 cat > ~/.local/share/applications/firefox-esr-tubebear.desktop <<EOF
 [Desktop Entry]
 Type=Application
@@ -156,14 +159,15 @@ chmod +x ~/.local/share/applications/firefox-esr-tubebear.desktop
 **Checks after the copy.** Run these before you trust the new profile:
 
 ```sh
-python3 - <<'PY'
-import sqlite3
-p = "<new-profile>/places.sqlite"
-c = sqlite3.connect(p)
+DST=$HOME/.mozilla/firefox/tubebear-esr.default
+python3 - "$DST" <<'PY'
+import os, sqlite3, sys
+profile = sys.argv[1]
+c = sqlite3.connect(os.path.join(profile, "places.sqlite"))
 print("bookmarks", c.execute("select count(*) from moz_bookmarks").fetchone()[0])
 print("history", c.execute("select count(*) from moz_places").fetchone()[0])
 c.close()
-c = sqlite3.connect("<new-profile>/cookies.sqlite")
+c = sqlite3.connect(os.path.join(profile, "cookies.sqlite"))
 print("cookies", c.execute("select count(*) from moz_cookies").fetchone()[0])
 print("sites", c.execute("select count(distinct host) from moz_cookies").fetchone()[0])
 PY
