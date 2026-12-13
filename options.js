@@ -145,7 +145,19 @@ async function removeManagedEntry(key, value) {
   const kept = listValues(existing, key).filter((item) => String(item) !== String(value));
   const cfg = { ...existing, aiBlocker: { ...existing.aiBlocker, [key]: kept } };
   await browser.storage.local.set(cfg);
-  populateForm(cfg);
+
+  // Keep what the user typed. Take the removed line out of its own box only,
+  // and leave every other box alone.
+  const box = document.getElementById(key);
+  if (box) {
+    box.value = parseLines(box.value)
+      .filter((line) => line !== String(value))
+      .join("\n");
+  }
+  updateAllowedChannelCount(cfg.aiBlocker.allowedChannels);
+  updateAllowedVideoCount(cfg.aiBlocker.allowedVideoIds);
+  updateBlockedVideoCount(cfg.aiBlocker.blockedVideoIds);
+  renderSiteManager(cfg);
   setStatus(`Removed ${value}.`);
 }
 
