@@ -74,13 +74,23 @@ The store copy is signed and updates itself when a new version is approved.
 3. Press **Load Temporary Add-on…** and pick `manifest.json` inside that folder.
 4. TubeBear appears in the list. Open YouTube and press the TubeBear button in the toolbar to change settings.
 
-**Manual load: permanent add-on (Firefox Developer Edition or Nightly only):**
+**Manual load: permanent add-on (Firefox ESR, Developer Edition or Nightly only):**
 
 1. Open `about:config` and set `xpinstall.signatures.required` to `false`.
 2. Open `about:addons`, press the gear button, then **Install Add-on From File…** and pick the unzipped `manifest.json`.
 3. Restart Firefox. The add-on stays installed.
 
 Plain Firefox Release does not allow a permanent unsigned add-on. Use the store listing, the temporary load, or `web-ext run` from the source, which keeps a separate test profile.
+
+**Local build, kept installed (Firefox ESR, Developer Edition or Nightly):** run `./scripts/install-local.sh` to build this folder and copy it into your Firefox profile. The profile must allow unsigned add-ons: set `xpinstall.signatures.required` to `false` in its `user.js`. A release Firefox refuses the build, and the script stops with a message when that is the case.
+
+The script reads the profile from `profiles.ini`, or from `FIREFOX_PROFILE`. To avoid typing the path each time, keep the path in `~/.config/tubebear/amo.env`:
+
+```sh
+FIREFOX_PROFILE=/home/you/.mozilla/firefox/your-profile
+```
+
+Each build gets its own version number, so Firefox treats it as an update. Quit Firefox and start it again to load it. Run the script again after you change the source.
 
 ### Chromium browsers (Chrome, Edge, Brave, Vivaldi, Opera)
 
