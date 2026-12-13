@@ -78,19 +78,31 @@ function mergeConfig(stored) {
   };
 }
 
-function updateAllowedVideoCount(ids) {
-  const count = Array.isArray(ids) ? ids.length : 0;
-  document.getElementById("allowedVideosCount").textContent = `${count} saved`;
+const COUNTED_LISTS = [
+  { key: "blockedVideoIds", box: "blockedVideoIds", count: "blockedVideosCount" },
+  { key: "allowedVideoIds", box: "allowedVideoIds", count: "allowedVideosCount" },
+  { key: "allowedChannels", box: "allowedChannels", count: "allowedChannelsCount" }
+];
+
+const savedCounts = { blockedVideoIds: 0, allowedVideoIds: 0, allowedChannels: 0 };
+
+function setSavedCounts(aiBlocker) {
+  COUNTED_LISTS.forEach((list) => {
+    savedCounts[list.key] = listValues({ aiBlocker }, list.key).length;
+  });
 }
 
-function updateBlockedVideoCount(ids) {
-  const count = Array.isArray(ids) ? ids.length : 0;
-  document.getElementById("blockedVideosCount").textContent = `${count} saved`;
-}
-
-function updateAllowedChannelCount(list) {
-  const count = Array.isArray(list) ? list.length : 0;
-  document.getElementById("allowedChannelsCount").textContent = `${count} saved`;
+// The count follows the box. Lines typed but not saved change the number,
+// and the text then shows both numbers so the difference is clear.
+function updateListCounts() {
+  COUNTED_LISTS.forEach((list) => {
+    const el = document.getElementById(list.count);
+    if (!el) return;
+    const box = document.getElementById(list.box);
+    const draft = box ? parseLines(box.value).length : 0;
+    const saved = savedCounts[list.key] || 0;
+    el.textContent = draft === saved ? `${saved} saved` : `${draft} in the box, ${saved} saved`;
+  });
 }
 
 function listValues(cfg, key) {
@@ -109,7 +121,7 @@ function renderSiteManager(cfg) {
     group.className = "manager-group";
 
     const title = document.createElement("h3");
-    title.textContent = `${list.label} (${values.length})`;
+    title.textContent = `${list.label} (${values.length} saved)`;
     group.appendChild(title);
 
     if (!values.length) {
@@ -154,9 +166,8 @@ async function removeManagedEntry(key, value) {
       .filter((line) => line !== String(value))
       .join("\n");
   }
-  updateAllowedChannelCount(cfg.aiBlocker.allowedChannels);
-  updateAllowedVideoCount(cfg.aiBlocker.allowedVideoIds);
-  updateBlockedVideoCount(cfg.aiBlocker.blockedVideoIds);
+  if (key in savedCounts) savedCounts[key] = kept.length;
+  updateListCounts();
   renderSiteManager(cfg);
   setStatus(`Removed ${value}.`);
 }
@@ -238,12 +249,11 @@ function populateForm(cfg) {
   document.getElementById("searchDescription").checked = Boolean(cfg.aiBlocker.searchDescriptionForKeywords);
   document.getElementById("blockedChannels").value = formatLines(cfg.aiBlocker.blockedChannels);
   document.getElementById("allowedChannels").value = formatLines(cfg.aiBlocker.allowedChannels);
-  updateAllowedChannelCount(cfg.aiBlocker.allowedChannels);
   document.getElementById("allowedVideoIds").value = formatLines(cfg.aiBlocker.allowedVideoIds);
   document.getElementById("blockedVideoIds").value = formatLines(cfg.aiBlocker.blockedVideoIds);
-  updateAllowedVideoCount(cfg.aiBlocker.allowedVideoIds);
-  updateBlockedVideoCount(cfg.aiBlocker.blockedVideoIds);
   document.getElementById("keywordRules").value = formatLines(cfg.aiBlocker.keywordRules);
+  setSavedCounts(cfg.aiBlocker);
+  updateListCounts();
   renderSiteManager(cfg);
 }
 
@@ -301,9 +311,8 @@ async function saveSettings() {
   const existing = mergeConfig(await browser.storage.local.get(null));
   const next = collectFormConfig(existing);
   await browser.storage.local.set(next);
-  updateAllowedVideoCount(next.aiBlocker.allowedVideoIds);
-  updateBlockedVideoCount(next.aiBlocker.blockedVideoIds);
-  updateAllowedChannelCount(next.aiBlocker.allowedChannels);
+  setSavedCounts(next.aiBlocker);
+  updateListCounts();
   renderSiteManager(next);
   setStatus("Saved.");
 }
@@ -370,7 +379,6 @@ async function importCsvFile(ev) {
 
 async function clearAllowedVideos() {
   document.getElementById("allowedVideoIds").value = "";
-  updateAllowedVideoCount([]);
   const existing = mergeConfig(await browser.storage.local.get(null));
   const next = {
     ...existing,
@@ -380,12 +388,13 @@ async function clearAllowedVideos() {
     }
   };
   await browser.storage.local.set(next);
+  savedCounts.allowedVideoIds = 0;
+  updateListCounts();
   setStatus("Allowed video IDs cleared.");
 }
 
 async function clearBlockedVideos() {
   document.getElementById("blockedVideoIds").value = "";
-  updateBlockedVideoCount([]);
   const existing = mergeConfig(await browser.storage.local.get(null));
   const next = {
     ...existing,
@@ -395,6 +404,8 @@ async function clearBlockedVideos() {
     }
   };
   await browser.storage.local.set(next);
+  savedCounts.blockedVideoIds = 0;
+  updateListCounts();
   setStatus("Blocked video IDs cleared.");
 }
 
@@ -440,6 +451,9 @@ document.getElementById("saveBtn").addEventListener("click", saveSettings);
 document.getElementById("resetBtn").addEventListener("click", resetDefaults);
 document.getElementById("clearAllowedVideosBtn").addEventListener("click", clearAllowedVideos);
 document.getElementById("clearBlockedVideosBtn").addEventListener("click", clearBlockedVideos);
+COUNTED_LISTS.forEach((list) => {
+  document.getElementById(list.box).addEventListener("input", updateListCounts);
+});
 document.getElementById("clearAllowedChannelsBtn").addEventListener("click", clearAllowedChannels);
 document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
 document.getElementById("importCsvBtn").addEventListener("click", () => {
