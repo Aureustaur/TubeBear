@@ -181,7 +181,7 @@ PY
 | TubeBear state | `extensions.json` in the new profile shows TubeBear with `"active": true` and `"signedState": 0`. |
 | Sign-in | YouTube and one saved login still work. |
 
-The run on this machine came out like this: 781 bookmarks and 65,188 history rows before and after the first start, no corrupt file, 1,420 cookies on 403 sites, and 20 of 26 add-ons active.
+The run on this machine came out like this: 781 bookmarks and 65,188 history rows before and after the first start, no corrupt file, 1,420 cookies on 403 sites, and 20 of 26 add-ons active. The counts grow as you browse, so your own numbers can differ; what matters is that they match before and after the copy.
 
 ### Chromium browsers (Chrome, Edge, Brave, Vivaldi, Opera)
 
