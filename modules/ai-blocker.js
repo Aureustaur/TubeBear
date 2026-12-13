@@ -563,7 +563,14 @@ window.LeanYTAIBlocker = (() => {
     btn.addEventListener("click", async () => {
       const target = btn.dataset.channelTarget;
       if (!target) return;
-      await addBlockedChannel(target, cfg);
+      try {
+        await addBlockedChannel(target, cfg);
+      } catch (err) {
+        // A rejected save must not look like a dead button.
+        btn.textContent = "Block failed, not saved";
+        btn.title = `TubeBear could not save the setting: ${(err && err.message) || err}`;
+        return;
+      }
       btn.textContent = `Blocked (${target})`;
       btn.disabled = true;
       btn.style.opacity = "0.65";
