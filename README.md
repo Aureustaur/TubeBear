@@ -34,7 +34,7 @@ A video has three jobs on YouTube: play, sell, and pull you into the next one. T
 - **Stop-and-Sit End State.** Turns autoplay off and holds a standalone video on its last frame instead of jumping to Up Next or the home feed. Videos inside a playlist (`list=...`) still advance, and Mix/Radio queues are opt-in.
 - **Local AI Video Blocker.**
   - Hides cards that carry a native synthetic/AI disclosure, plus channels, video IDs, and title/description keywords you add.
-  - Adds **Block AI Video** and **Block AI Channel** to YouTube's own three-dot menu on every feed card and on the player.
+  - Adds **Block AI Video** and **Block AI Channel** to the top of YouTube's own three-dot menu on every feed card and on the watch page.
   - A right-click on a feed card opens the same actions plus **TubeBear Settings**. The player and the page below it keep YouTube's own right-click menu.
   - The watch page gets a **Block AI** button and a guard banner with **Watch Anyway** and **Allow Channel**, so a direct link to a blocked video stops and asks first.
   - An optional soft mode dims clickbait-style AI titles instead of hiding them.
@@ -116,6 +116,16 @@ The Firefox Add-ons copy is signed and reviewed. A Chromium unpacked copy and a 
 
 The Firefox Add-ons listing is the only install that updates itself and carries a review.
 
+## Known limits
+
+- **Firefox Release keeps only signed add-ons.** A build from this folder cannot stay installed in Firefox Release. Use the Add-ons copy, or a profile from Firefox ESR, Developer Edition or Nightly with the signature check off.
+- **Mozilla signs, and that takes time.** A listed upload waits for review, and that can take days. An unlisted upload normally gets a signature without a human review, but the wait can pass the 15 minute limit of `web-ext sign`. The signed file then appears on the Add-ons page later.
+- **Only one version waits on Firefox Add-ons at a time.** A new upload stops while an older version is in review. Wait for approval before the next version.
+- **The right-click menu is on cards only.** A feed card gets **Block AI Video**, **Block AI Channel**, **TubeBear Settings** and **Cancel**. The player and the page below it keep YouTube's own right-click menu. This is on purpose: the player needs its own menu for quality and speed.
+- **The three-dot menu carries two extra items.** On feed cards and on the watch page, the two TubeBear items sit at the top of YouTube's own menu.
+- **A YouTube change can break a feature.** The miniplayer, the end screen, the three-dot menu and the card filter are the most likely places to break, and they stay broken until a fix ships. There is no automated test suite; each release gets a manual pass.
+- **Chromium is checked for a clean load only.** The YouTube features are developed and tested on Firefox.
+
 ## Build and package
 
 Firefox needs `web-ext`. Chromium needs Node.js 20 or newer, and `zip` to make the release file.
@@ -186,7 +196,7 @@ Pushing a `v*` tag runs these checks in GitHub Actions, then attaches the two fi
 
 The workflow can also send the release to Firefox Add-ons. Store the API key and secret as repository secrets named `AMO_API_KEY` and `AMO_API_SECRET` (`gh secret set AMO_API_KEY` and `gh secret set AMO_API_SECRET`). With both set, the run uploads the add-on as a listed version and attaches the signed `.xpi` to the release. Review can take longer than the run waits. When that happens the step gives a warning and the run still passes. You can then download the signed file from the add-on page on Firefox Add-ons. Without the secrets, that step is skipped and the rest of the release continues.
 
-After that, a manual pass on YouTube in Firefox: a sponsored video for the skip toast, a blocked channel for the card filter, the three-dot menu on two cards, the settings gear in fullscreen, a right-click on a card, the guard banner, and **Watch Anyway**. Chromium support is new in 1.1.0 and is checked for a clean load; the YouTube features are developed and tested on Firefox.
+After that, a manual pass on YouTube in Firefox: a sponsored video for the skip toast, a blocked channel for the card filter, the three-dot menu on two cards and on the watch page, the settings gear in fullscreen, a right-click on a card, a right-click on the player and on the page below it, the guard banner, and **Watch Anyway**. Chromium support is new in 1.1.0 and is checked for a clean load; the YouTube features are developed and tested on Firefox.
 
 ## Bear Built Ecosystem
 
