@@ -92,6 +92,93 @@ FIREFOX_PROFILE=/home/you/.mozilla/firefox/your-profile
 
 Each build gets its own version number, so Firefox treats it as an update. Quit Firefox and start it again to load it. Run the script again after you change the source.
 
+### Firefox ESR with a copied profile (repeat after a reinstall)
+
+This is the setup to repeat on a new machine or after a reinstall: a separate Firefox ESR, your own data, and TubeBear from this folder. Your release Firefox stays as it is.
+
+**1. Get ESR into your home folder** (no root needed):
+
+```sh
+cd /tmp
+curl -sSL -o esr.tar.xz "https://download.mozilla.org/?product=firefox-esr-latest-ssl&os=linux64&lang=en-US"
+mkdir -p /tmp/esr ~/.local/opt
+tar -xf esr.tar.xz -C /tmp/esr
+rm -rf ~/.local/opt/firefox-esr
+mv /tmp/esr/firefox ~/.local/opt/firefox-esr
+~/.local/opt/firefox-esr/firefox --version
+```
+
+**2. Make a new profile and copy your data.** Quit the Firefox you copy from first, so the databases are complete. Copy the data files, not the whole folder: the cache and the site storage are more than a gigabyte and are not needed.
+
+```sh
+SRC=$HOME/.mozilla/firefox/<old-profile>
+DST=$HOME/.mozilla/firefox/tubebear-esr.default
+mkdir -p "$DST"
+for f in places.sqlite favicons.sqlite cookies.sqlite permissions.sqlite cert9.db key4.db \
+         pkcs11.txt logins.json prefs.js handlers.json search.json.mozlz4 \
+         content-prefs.sqlite formhistory.sqlite; do
+  [ -f "$SRC/$f" ] && cp -a "$SRC/$f" "$DST/"
+done
+cp -a "$SRC/extensions" "$DST/extensions"
+```
+
+**3. Allow an unsigned add-on in that profile only:**
+
+```sh
+cat > "$DST/user.js" <<'EOF'
+user_pref("xpinstall.signatures.required", false);
+user_pref("extensions.autoDisableScopes", 0);
+EOF
+```
+
+**4. Put the TubeBear build in it:**
+
+```sh
+echo "FIREFOX_PROFILE=$DST" >> ~/.config/tubebear/amo.env
+./scripts/install-local.sh
+```
+
+**5. Start it with that profile.** A menu entry saves typing:
+
+```sh
+cat > ~/.local/share/applications/firefox-esr-tubebear.desktop <<EOF
+[Desktop Entry]
+Type=Application
+Name=Firefox ESR (TubeBear)
+Exec=$HOME/.local/opt/firefox-esr/firefox --no-remote --profile $DST %u
+Icon=$HOME/.local/opt/firefox-esr/browser/chrome/icons/default/default128.png
+Terminal=false
+Categories=Network;WebBrowser;
+EOF
+chmod +x ~/.local/share/applications/firefox-esr-tubebear.desktop
+```
+
+**Checks after the copy.** Run these before you trust the new profile:
+
+```sh
+python3 - <<'PY'
+import sqlite3
+p = "<new-profile>/places.sqlite"
+c = sqlite3.connect(p)
+print("bookmarks", c.execute("select count(*) from moz_bookmarks").fetchone()[0])
+print("history", c.execute("select count(*) from moz_places").fetchone()[0])
+c.close()
+c = sqlite3.connect("<new-profile>/cookies.sqlite")
+print("cookies", c.execute("select count(*) from moz_cookies").fetchone()[0])
+print("sites", c.execute("select count(distinct host) from moz_cookies").fetchone()[0])
+PY
+```
+
+| Check | Pass when |
+| :--- | :--- |
+| Bookmarks and history | The two counts match the old profile. No `places.sqlite.corrupt` file appears after the first start. |
+| Cookies | The count is not zero, and the sites you use are in the list. |
+| Add-ons | `about:addons` shows your old list, and TubeBear shows a version with a build number and is on. |
+| TubeBear state | `extensions.json` in the new profile shows TubeBear with `"active": true` and `"signedState": 0`. |
+| Sign-in | YouTube and one saved login still work. |
+
+The run on this machine came out like this: 781 bookmarks and 65,188 history rows before and after the first start, no corrupt file, 1,420 cookies on 403 sites, and 20 of 26 add-ons active.
+
 ### Chromium browsers (Chrome, Edge, Brave, Vivaldi, Opera)
 
 **Unpacked extension (all Chromium browsers):**
