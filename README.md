@@ -36,10 +36,11 @@ A video has three jobs on YouTube: play, sell, and pull you into the next one. T
   - Hides cards that carry a native synthetic/AI disclosure, plus channels, video IDs, and title/description keywords you add.
   - Adds **Block AI Video** and **Block AI Channel** to the top of YouTube's own three-dot menu on every feed card and on the watch page.
   - A right-click on a feed card opens the same actions plus **TubeBear Settings**. The player and the page below it keep YouTube's own right-click menu.
-  - The watch page gets a **Block AI** button and a guard banner with **Watch Anyway** and **Allow Channel**, so a direct link to a blocked video stops and asks first.
+  - The watch page gets a **Block AI** button and a guard banner with **Back to Home**, **Watch Anyway** and **Allow Channel**, so a direct link to a blocked video stops and asks first.
+  - The watch page also gets a **Mark AI Safe** button. It moves the channel to the AI-safe list and takes the **Block AI** button away, so the channel is never blocked again.
   - An optional soft mode dims clickbait-style AI titles instead of hiding them.
 - **Feed Cleanup.** Hides watched items above a progress threshold and can send the home page (`/`) to Subscriptions.
-- **Local Settings UI.** One settings page for every feature, with JSON export and import of all settings and block lists.
+- **Site Manager.** One settings page for every feature, with a list of every blocked and allowed channel, video ID and keyword, a **Remove** button on each entry, and CSV export and import of the block lists. JSON export and import covers all settings.
 
 ## Install
 
@@ -274,7 +275,8 @@ The toolbar button opens the settings page. Settings are saved in `browser.stora
 - **Ad Skid:** on/off and which SponsorBlock categories to skip.
 - **Miniplayer and end state:** miniplayer on/off, autoplay off, playlist advance, Mix queues.
 - **Feed cleanup:** hide watched items, the watched percent threshold, home to Subscriptions.
-- **AI Video Blocker:** native label blocking, soft mode, description matching, blocked and allowed channels, blocked and allowed video IDs with a count and a clear button for each list, and keyword rules.
+- **AI Video Blocker:** native label blocking, soft mode, description matching, blocked channels, AI-safe channels, blocked and allowed video IDs with a count and a clear button for each list, and keyword rules.
+- **Site Manager:** every saved entry in one place, with a **Remove** button on each one. **Export Block Lists CSV** writes `type,value` rows; **Import Block Lists CSV** adds the rows it does not have yet. Types are `channel-block`, `channel-allow`, `video-block`, `video-allow` and `keyword`.
 - **Backup:** export and import the whole configuration as JSON.
 
 ## Privacy

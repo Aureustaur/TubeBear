@@ -37,6 +37,14 @@ const DEFAULT_CONFIG = {
   }
 };
 
+const MANAGED_LISTS = [
+  { key: "blockedChannels", label: "Blocked channels", type: "channel-block" },
+  { key: "allowedChannels", label: "AI-safe channels", type: "channel-allow" },
+  { key: "blockedVideoIds", label: "Blocked video IDs", type: "video-block" },
+  { key: "allowedVideoIds", label: "Allowed video IDs", type: "video-allow" },
+  { key: "keywordRules", label: "Blocked keywords", type: "keyword" }
+];
+
 function parseLines(text) {
   return text
     .split(/\r?\n/)
@@ -80,6 +88,121 @@ function updateBlockedVideoCount(ids) {
   document.getElementById("blockedVideosCount").textContent = `${count} saved`;
 }
 
+function updateAllowedChannelCount(list) {
+  const count = Array.isArray(list) ? list.length : 0;
+  document.getElementById("allowedChannelsCount").textContent = `${count} saved`;
+}
+
+function listValues(cfg, key) {
+  const value = cfg?.aiBlocker?.[key];
+  return Array.isArray(value) ? value : [];
+}
+
+// One row per saved entry, with a Remove button. The textareas stay the
+// place to add or edit entries; this view is for taking one out.
+function renderSiteManager(cfg) {
+  const host = document.getElementById("siteManager");
+  host.textContent = "";
+  MANAGED_LISTS.forEach((list) => {
+    const values = listValues(cfg, list.key);
+    const group = document.createElement("div");
+    group.className = "manager-group";
+
+    const title = document.createElement("h3");
+    title.textContent = `${list.label} (${values.length})`;
+    group.appendChild(title);
+
+    if (!values.length) {
+      const empty = document.createElement("div");
+      empty.className = "manager-empty";
+      empty.textContent = "Nothing here.";
+      group.appendChild(empty);
+    } else {
+      const box = document.createElement("div");
+      box.className = "manager-list";
+      values.forEach((value) => {
+        const row = document.createElement("div");
+        row.className = "manager-item";
+        const text = document.createElement("span");
+        text.textContent = value;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "secondary";
+        remove.textContent = "Remove";
+        remove.addEventListener("click", () => removeManagedEntry(list.key, value));
+        row.appendChild(text);
+        row.appendChild(remove);
+        box.appendChild(row);
+      });
+      group.appendChild(box);
+    }
+    host.appendChild(group);
+  });
+}
+
+async function removeManagedEntry(key, value) {
+  const existing = mergeConfig(await browser.storage.local.get(null));
+  const kept = listValues(existing, key).filter((item) => String(item) !== String(value));
+  const cfg = { ...existing, aiBlocker: { ...existing.aiBlocker, [key]: kept } };
+  await browser.storage.local.set(cfg);
+  populateForm(cfg);
+  setStatus(`Removed ${value}.`);
+}
+
+function csvCell(value) {
+  const text = String(value ?? "");
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          quoted = false;
+        }
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"') {
+      quoted = true;
+    } else if (ch === ",") {
+      row.push(field);
+      field = "";
+    } else if (ch === "\n") {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = "";
+    } else if (ch !== "\r") {
+      field += ch;
+    }
+  }
+  if (field || row.length) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+
+function listsToCsv(cfg) {
+  const lines = ["type,value"];
+  MANAGED_LISTS.forEach((list) => {
+    listValues(cfg, list.key).forEach((value) => {
+      lines.push(`${list.type},${csvCell(value)}`);
+    });
+  });
+  return `${lines.join("\n")}\n`;
+}
+
 function populateForm(cfg) {
   document.getElementById("adSkidEnabled").checked = Boolean(cfg.adSkid.enabled);
   const activeCats = new Set(cfg.adSkid.categories || []);
@@ -103,11 +226,13 @@ function populateForm(cfg) {
   document.getElementById("searchDescription").checked = Boolean(cfg.aiBlocker.searchDescriptionForKeywords);
   document.getElementById("blockedChannels").value = formatLines(cfg.aiBlocker.blockedChannels);
   document.getElementById("allowedChannels").value = formatLines(cfg.aiBlocker.allowedChannels);
+  updateAllowedChannelCount(cfg.aiBlocker.allowedChannels);
   document.getElementById("allowedVideoIds").value = formatLines(cfg.aiBlocker.allowedVideoIds);
   document.getElementById("blockedVideoIds").value = formatLines(cfg.aiBlocker.blockedVideoIds);
   updateAllowedVideoCount(cfg.aiBlocker.allowedVideoIds);
   updateBlockedVideoCount(cfg.aiBlocker.blockedVideoIds);
   document.getElementById("keywordRules").value = formatLines(cfg.aiBlocker.keywordRules);
+  renderSiteManager(cfg);
 }
 
 function collectFormConfig(existing) {
@@ -166,7 +291,69 @@ async function saveSettings() {
   await browser.storage.local.set(next);
   updateAllowedVideoCount(next.aiBlocker.allowedVideoIds);
   updateBlockedVideoCount(next.aiBlocker.blockedVideoIds);
+  updateAllowedChannelCount(next.aiBlocker.allowedChannels);
+  renderSiteManager(next);
   setStatus("Saved.");
+}
+
+async function clearAllowedChannels() {
+  const existing = mergeConfig(await browser.storage.local.get(null));
+  const next = { ...existing, aiBlocker: { ...existing.aiBlocker, allowedChannels: [] } };
+  await browser.storage.local.set(next);
+  populateForm(next);
+  setStatus("AI-safe channels cleared.");
+}
+
+async function exportCsv() {
+  const existing = mergeConfig(await browser.storage.local.get(null));
+  const current = collectFormConfig(existing);
+  const blob = new Blob([listsToCsv(current)], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "tubebear-blocklists.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  setStatus("Exported tubebear-blocklists.csv.");
+}
+
+async function importCsvFile(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  try {
+    const rows = parseCsv(await file.text());
+    const byType = new Map(MANAGED_LISTS.map((list) => [list.type, list]));
+    const existing = mergeConfig(await browser.storage.local.get(null));
+    const ai = { ...existing.aiBlocker };
+    let added = 0;
+
+    rows.forEach((row, index) => {
+      const type = String(row[0] || "").trim().toLowerCase();
+      const value = String(row[1] || "").trim();
+      if (!value || (index === 0 && type === "type")) return;
+      const list = byType.get(type);
+      if (!list) return;
+      const current = listValues(existing, list.key);
+      if (current.some((item) => String(item).toLowerCase() === value.toLowerCase())) return;
+      ai[list.key] = [...(Array.isArray(ai[list.key]) ? ai[list.key] : []), value];
+      added++;
+    });
+
+    if (!added) {
+      setStatus("No new rows in that CSV.");
+      return;
+    }
+    const cfg = { ...existing, aiBlocker: ai };
+    await browser.storage.local.set(cfg);
+    populateForm(cfg);
+    setStatus(`Imported ${added} rows.`);
+  } catch (_) {
+    setStatus("Invalid CSV file.");
+  } finally {
+    ev.target.value = "";
+  }
 }
 
 async function clearAllowedVideos() {
@@ -241,6 +428,12 @@ document.getElementById("saveBtn").addEventListener("click", saveSettings);
 document.getElementById("resetBtn").addEventListener("click", resetDefaults);
 document.getElementById("clearAllowedVideosBtn").addEventListener("click", clearAllowedVideos);
 document.getElementById("clearBlockedVideosBtn").addEventListener("click", clearBlockedVideos);
+document.getElementById("clearAllowedChannelsBtn").addEventListener("click", clearAllowedChannels);
+document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
+document.getElementById("importCsvBtn").addEventListener("click", () => {
+  document.getElementById("importCsvFile").click();
+});
+document.getElementById("importCsvFile").addEventListener("change", importCsvFile);
 document.getElementById("exportJsonBtn").addEventListener("click", exportJson);
 document.getElementById("importJsonBtn").addEventListener("click", () => {
   document.getElementById("importJsonFile").click();

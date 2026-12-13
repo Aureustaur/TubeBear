@@ -244,6 +244,15 @@ window.LeanYTAIBlocker = (() => {
     await browser.storage.local.set({ aiBlocker: { ...latest, blockedChannels: next, allowedChannels: allowed } });
   }
 
+  async function addAllowedChannel(channelValue, fallbackCfg) {
+    const clean = String(channelValue || "").trim();
+    if (!clean) return;
+    const latest = getLatestAiConfig(fallbackCfg);
+    const next = Array.from(new Set([...(latest.allowedChannels || []), clean]));
+    const blocked = (latest.blockedChannels || []).filter((c) => String(c).toLowerCase() !== clean.toLowerCase());
+    await browser.storage.local.set({ aiBlocker: { ...latest, allowedChannels: next, blockedChannels: blocked } });
+  }
+
   async function addBlockedVideo(videoId, fallbackCfg) {
     const clean = String(videoId || "").trim();
     if (!clean) return;
@@ -527,11 +536,13 @@ window.LeanYTAIBlocker = (() => {
     );
   }
 
-  function ensureWatchBlockButton(cfg, channelText, channelHandle) {
+  function ensureWatchChannelButtons(cfg, channelText, channelHandle) {
     const targetChannel = (channelHandle || channelText || "").trim();
-    const existingBtn = document.getElementById("tubebear-watch-block-channel-btn");
+    const blockBtn = document.getElementById("tubebear-watch-block-channel-btn");
+    const safeBtn = document.getElementById("tubebear-watch-safe-channel-btn");
     if (!targetChannel) {
-      if (existingBtn) existingBtn.remove();
+      if (blockBtn) blockBtn.remove();
+      if (safeBtn) safeBtn.remove();
       return;
     }
 
@@ -541,37 +552,85 @@ window.LeanYTAIBlocker = (() => {
       document.querySelector("ytd-watch-metadata #top-row");
     if (!ownerHost) return;
 
-    if (existingBtn) {
+    const isSafe = isAllowlisted("", channelText, channelHandle, cfg);
+
+    // A channel marked AI safe keeps no block button.
+    if (isSafe) {
+      if (blockBtn) blockBtn.remove();
+    } else if (blockBtn) {
       // Write only on a real change. A repeat text write is a DOM change, and
       // the page observer turns that into another pass.
-      if (existingBtn.dataset.channelTarget !== targetChannel) {
-        existingBtn.dataset.channelTarget = targetChannel;
-        if (!existingBtn.disabled) existingBtn.textContent = `Block AI (${targetChannel})`;
+      if (blockBtn.dataset.channelTarget !== targetChannel) {
+        blockBtn.dataset.channelTarget = targetChannel;
+        if (!blockBtn.disabled) blockBtn.textContent = `Block AI (${targetChannel})`;
+      }
+    } else {
+      const btn = document.createElement("button");
+      btn.id = "tubebear-watch-block-channel-btn";
+      btn.type = "button";
+      btn.dataset.channelTarget = targetChannel;
+      btn.textContent = `Block AI (${targetChannel})`;
+      btn.title = "Add this channel to TubeBear AI blocked channels";
+      btn.style.cssText =
+        "margin-left:10px;padding:6px 12px;border-radius:18px;border:1px solid #7d2c2c;background:#2b1919;color:#ffd6d6;font-family:system-ui,sans-serif;font-size:13px;font-weight:600;cursor:pointer;";
+
+      btn.addEventListener("click", async () => {
+        const target = btn.dataset.channelTarget;
+        if (!target) return;
+        try {
+          await addBlockedChannel(target, cfg);
+        } catch (err) {
+          // A rejected save must not look like a dead button.
+          btn.textContent = "Block failed, not saved";
+          btn.title = `TubeBear could not save the setting: ${(err && err.message) || err}`;
+          return;
+        }
+        btn.textContent = `Blocked (${target})`;
+        btn.disabled = true;
+        btn.style.opacity = "0.65";
+      });
+
+      ownerHost.appendChild(btn);
+    }
+
+    if (safeBtn) {
+      if (safeBtn.dataset.channelTarget !== targetChannel) {
+        safeBtn.dataset.channelTarget = targetChannel;
+        safeBtn.textContent = isSafe ? "AI Safe" : "Mark AI Safe";
+      }
+      if (safeBtn.disabled !== isSafe) {
+        safeBtn.disabled = isSafe;
+        safeBtn.style.opacity = isSafe ? "0.65" : "1";
       }
       return;
     }
 
     const btn = document.createElement("button");
-    btn.id = "tubebear-watch-block-channel-btn";
+    btn.id = "tubebear-watch-safe-channel-btn";
     btn.type = "button";
     btn.dataset.channelTarget = targetChannel;
-    btn.textContent = `Block AI (${targetChannel})`;
-    btn.title = "Add this channel to TubeBear AI blocked channels";
+    btn.textContent = isSafe ? "AI Safe" : "Mark AI Safe";
+    btn.title = "Mark this channel AI safe and stop blocking it";
     btn.style.cssText =
-      "margin-left:10px;padding:6px 12px;border-radius:18px;border:1px solid #7d2c2c;background:#2b1919;color:#ffd6d6;font-family:system-ui,sans-serif;font-size:13px;font-weight:600;cursor:pointer;";
+      "margin-left:8px;padding:6px 12px;border-radius:18px;border:1px solid #2f5d3a;background:#16261b;color:#c8f0d0;font-family:system-ui,sans-serif;font-size:13px;font-weight:600;cursor:pointer;";
+    if (isSafe) {
+      btn.disabled = true;
+      btn.style.opacity = "0.65";
+    }
 
     btn.addEventListener("click", async () => {
       const target = btn.dataset.channelTarget;
       if (!target) return;
       try {
-        await addBlockedChannel(target, cfg);
+        await addAllowedChannel(target, cfg);
       } catch (err) {
-        // A rejected save must not look like a dead button.
-        btn.textContent = "Block failed, not saved";
+        btn.textContent = "Save failed";
         btn.title = `TubeBear could not save the setting: ${(err && err.message) || err}`;
         return;
       }
-      btn.textContent = `Blocked (${target})`;
+      const blockNow = document.getElementById("tubebear-watch-block-channel-btn");
+      if (blockNow) blockNow.remove();
+      btn.textContent = "AI Safe";
       btn.disabled = true;
       btn.style.opacity = "0.65";
     });
@@ -615,18 +674,26 @@ window.LeanYTAIBlocker = (() => {
     const banner = document.createElement("div");
     banner.id = "leanyt-ai-guard-banner";
     banner.style.cssText =
-      "margin:12px 0;padding:12px 16px;border-radius:8px;background:#241818;color:#f5e6e6;border:1px solid #a33;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:9999;";
+      "margin:10px 0;padding:10px 14px;border-radius:8px;background:#241818;color:#f5e6e6;border:1px solid #a33;font-family:Roboto,Arial,sans-serif;font-size:16px;line-height:1.35;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;z-index:9999;";
 
     const msg = document.createElement("span");
     msg.textContent = "TubeBear flagged this video under your AI filter rules.";
 
     const actions = document.createElement("div");
-    actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
+    actions.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;";
+
+    const homeBtn = document.createElement("button");
+    homeBtn.type = "button";
+    homeBtn.textContent = "Back to Home";
+    homeBtn.style.cssText = "padding:7px 13px;font-family:inherit;font-size:15px;cursor:pointer;";
+    homeBtn.onclick = () => {
+      window.location.href = "https://www.youtube.com/";
+    };
 
     const watchBtn = document.createElement("button");
     watchBtn.type = "button";
     watchBtn.textContent = "Watch Anyway";
-    watchBtn.style.cssText = "padding:6px 10px;cursor:pointer;";
+    watchBtn.style.cssText = "padding:7px 13px;font-family:inherit;font-size:15px;cursor:pointer;";
     watchBtn.onclick = async () => {
       if (video) {
         video.dataset.leanytGuardBypassedForVid = guardKey;
@@ -644,7 +711,7 @@ window.LeanYTAIBlocker = (() => {
     const allowChanBtn = document.createElement("button");
     allowChanBtn.type = "button";
     allowChanBtn.textContent = "Allow Channel";
-    allowChanBtn.style.cssText = "padding:6px 10px;cursor:pointer;";
+    allowChanBtn.style.cssText = "padding:7px 13px;font-family:inherit;font-size:15px;cursor:pointer;";
     allowChanBtn.onclick = async () => {
       if (video) {
         video.dataset.leanytGuardBypassedForVid = guardKey;
@@ -660,6 +727,7 @@ window.LeanYTAIBlocker = (() => {
       banner.remove();
     };
 
+    actions.appendChild(homeBtn);
     actions.appendChild(watchBtn);
     actions.appendChild(allowChanBtn);
     banner.appendChild(msg);
@@ -745,7 +813,7 @@ window.LeanYTAIBlocker = (() => {
         "ytd-watch-metadata #description-inline-expander, ytd-watch-metadata #description"
       );
 
-      ensureWatchBlockButton(cfg, channelText, channelHandle);
+      ensureWatchChannelButtons(cfg, channelText, channelHandle);
       renderDirectGuard(
         cfg,
         vid,

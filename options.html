@@ -130,6 +130,50 @@
       padding: 6px 11px;
       font-size: 0.86rem;
     }
+    code {
+      background: #101215;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    .manager-group {
+      margin-top: 12px;
+    }
+    .manager-group h3 {
+      margin: 0 0 6px;
+      font-size: 0.92rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .manager-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 190px;
+      overflow: auto;
+    }
+    .manager-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #101215;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.85rem;
+      word-break: break-all;
+    }
+    .manager-item button {
+      padding: 2px 9px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+      flex: none;
+    }
+    .manager-empty {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
     #status {
       color: #6ee7b7;
       font-weight: 600;
@@ -190,8 +234,13 @@
       </div>
 
       <div class="field">
-        <label for="allowedChannels">Allowed Channels (one per line, overrides block rules)</label>
+        <label for="allowedChannels">AI-Safe Channels (one per line, overrides block rules)</label>
+        <div class="hint">Added by the watch-page <strong>Mark AI Safe</strong> button or the guard banner.</div>
         <textarea id="allowedChannels" placeholder="@TrustedCreator"></textarea>
+        <div class="inline-row">
+          <button id="clearAllowedChannelsBtn" class="secondary small" type="button">Clear AI-Safe Channels</button>
+          <span class="hint" id="allowedChannelsCount"></span>
+        </div>
       </div>
 
       <div class="field">
@@ -218,6 +267,18 @@
         <div class="hint">Plain text matches case-insensitively (e.g. <code>ai generated</code>, <code>#aislop</code>).</div>
         <textarea id="keywordRules" placeholder="ai generated&#10;made with sora"></textarea>
       </div>
+    </section>
+
+    <section>
+      <h2>Site Manager</h2>
+      <div class="hint">Every channel, video ID and keyword that TubeBear blocks or allows. Remove one entry with its button.</div>
+      <div id="siteManager"></div>
+      <div class="inline-row">
+        <button id="exportCsvBtn" class="secondary small" type="button">Export Block Lists CSV</button>
+        <button id="importCsvBtn" class="secondary small" type="button">Import Block Lists CSV</button>
+        <input type="file" id="importCsvFile" accept="text/csv,.csv" hidden />
+      </div>
+      <div class="hint">CSV has two columns: <code>type,value</code>. Types: <code>channel-block</code>, <code>channel-allow</code>, <code>video-block</code>, <code>video-allow</code>, <code>keyword</code>.</div>
     </section>
 
     <section>
