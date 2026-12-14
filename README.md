@@ -85,7 +85,7 @@ Plain Firefox Release does not allow a permanent unsigned add-on. Use the store 
 
 **Local build, kept installed (Firefox ESR, Developer Edition or Nightly):** run `./scripts/install-local.sh` to build this folder and copy it into your Firefox profile. The profile must allow unsigned add-ons: set `xpinstall.signatures.required` to `false` in its `user.js`. A release Firefox refuses the build, and the script stops with a message when that is the case.
 
-The script looks at `profiles.ini` and at every profile folder under `~/.mozilla/firefox`, and it takes the first profile that allows an unsigned build. So a copied ESR profile wins over the release profile, and a plain run needs no setting. Set `FIREFOX_PROFILE` only when you want a different profile, for example:
+The script looks at `profiles.ini` and at every profile folder under `~/.mozilla/firefox`, and it takes the first profile that allows an unsigned build. So a copied profile with the preference off wins over the release profile, and a plain run needs no setting. Set `FIREFOX_PROFILE` only when you want a different profile, for example:
 
 ```sh
 FIREFOX_PROFILE=/home/you/.mozilla/firefox/your-profile ./scripts/install-local.sh
@@ -93,27 +93,38 @@ FIREFOX_PROFILE=/home/you/.mozilla/firefox/your-profile ./scripts/install-local.
 
 Each build gets its own version number, so Firefox treats it as an update. Quit Firefox and start it again to load it. Run the script again after you change the source.
 
-### Firefox ESR with a copied profile (repeat after a reinstall)
+### Firefox Developer Edition with a copied profile (repeat after a reinstall)
 
-This is the setup to repeat on a new machine or after a reinstall: a separate Firefox ESR, your own data, and TubeBear from this folder. Your release Firefox stays as it is.
+This is the setup to repeat on a new machine or after a reinstall: Firefox Developer Edition, your own data, and TubeBear from this folder. Developer Edition accepts an unsigned build, so it can keep TubeBear.
 
-**1. Get ESR into your home folder** (no root needed):
+**1. Install Developer Edition.**
+
+On Arch and CachyOS, use the package:
+
+```sh
+sudo pacman -S firefox-developer-edition
+firefox-developer-edition --version
+```
+
+On other systems, take the tarball from Mozilla and keep it in your home folder. This needs no root:
 
 ```sh
 cd /tmp
-curl -sSL -o esr.tar.xz "https://download.mozilla.org/?product=firefox-esr-latest-ssl&os=linux64&lang=en-US"
-mkdir -p /tmp/esr ~/.local/opt
-tar -xf esr.tar.xz -C /tmp/esr
-rm -rf ~/.local/opt/firefox-esr
-mv /tmp/esr/firefox ~/.local/opt/firefox-esr
-~/.local/opt/firefox-esr/firefox --version
+curl -sSL -o dev.tar.xz "https://download.mozilla.org/?product=firefox-devedition-latest-ssl&os=linux64&lang=en-US"
+mkdir -p /tmp/dev ~/.local/opt
+tar -xf dev.tar.xz -C /tmp/dev
+rm -rf ~/.local/opt/firefox-developer-edition
+mv /tmp/dev/firefox ~/.local/opt/firefox-developer-edition
+~/.local/opt/firefox-developer-edition/firefox --version
 ```
+
+The steps below use the command `firefox-developer-edition`. If you took the tarball, use the full path `~/.local/opt/firefox-developer-edition/firefox` instead, or put that folder in your `PATH`.
 
 **2. Make a new profile and copy your data.** Quit the Firefox you copy from first, so the databases are complete. Copy the data files, not the whole folder: the cache and the site storage are more than a gigabyte and are not needed.
 
 ```sh
 SRC=$HOME/.mozilla/firefox/<old-profile>
-DST=$HOME/.mozilla/firefox/tubebear-esr.default
+DST=$HOME/.mozilla/firefox/tubebear-dev.default
 mkdir -p "$DST"
 for f in places.sqlite favicons.sqlite cookies.sqlite permissions.sqlite cert9.db key4.db \
          pkcs11.txt logins.json prefs.js handlers.json search.json.mozlz4 \
@@ -126,7 +137,7 @@ cp -a "$SRC/extensions" "$DST/extensions"
 **3. Allow an unsigned add-on in that profile only:**
 
 ```sh
-DST=$HOME/.mozilla/firefox/tubebear-esr.default
+DST=$HOME/.mozilla/firefox/tubebear-dev.default
 cat > "$DST/user.js" <<'EOF'
 user_pref("xpinstall.signatures.required", false);
 user_pref("extensions.autoDisableScopes", 0);
@@ -139,28 +150,28 @@ EOF
 ./scripts/install-local.sh
 ```
 
-The script finds a profile that allows an unsigned build, so it takes the ESR profile by itself. If you keep a second profile like that, name this one instead: `FIREFOX_PROFILE=$HOME/.mozilla/firefox/tubebear-esr.default ./scripts/install-local.sh`.
+The script finds a profile that allows an unsigned build, so it takes the copied profile by itself. If you keep a second profile like that, name this one instead: `FIREFOX_PROFILE=$HOME/.mozilla/firefox/tubebear-dev.default ./scripts/install-local.sh`.
 
 **5. Start it with that profile.** A menu entry saves typing:
 
 ```sh
-DST=$HOME/.mozilla/firefox/tubebear-esr.default
-cat > ~/.local/share/applications/firefox-esr-tubebear.desktop <<EOF
+DST=$HOME/.mozilla/firefox/tubebear-dev.default
+cat > ~/.local/share/applications/firefox-developer-tubebear.desktop <<EOF
 [Desktop Entry]
 Type=Application
-Name=Firefox ESR (TubeBear)
-Exec=$HOME/.local/opt/firefox-esr/firefox --no-remote --profile $DST %u
-Icon=$HOME/.local/opt/firefox-esr/browser/chrome/icons/default/default128.png
+Name=Firefox Developer Edition (TubeBear)
+Exec=firefox-developer-edition --no-remote --profile $DST %u
+Icon=firefox-developer-edition
 Terminal=false
 Categories=Network;WebBrowser;
 EOF
-chmod +x ~/.local/share/applications/firefox-esr-tubebear.desktop
+chmod +x ~/.local/share/applications/firefox-developer-tubebear.desktop
 ```
 
 **Checks after the copy.** Run these before you trust the new profile:
 
 ```sh
-DST=$HOME/.mozilla/firefox/tubebear-esr.default
+DST=$HOME/.mozilla/firefox/tubebear-dev.default
 python3 - "$DST" <<'PY'
 import os, sqlite3, sys
 profile = sys.argv[1]
@@ -183,10 +194,10 @@ PY
 | TubeBear state | The same file shows TubeBear with `"active": true` and `"signedState": 0`. |
 | Sign-in | YouTube and one saved login still work. |
 
-On Firefox 153 the add-on card in `about:addons` has no version line. Read the version from the profile file:
+The add-on card does not always show the version. Read the version from the profile file:
 
 ```sh
-DST=$HOME/.mozilla/firefox/tubebear-esr.default
+DST=$HOME/.mozilla/firefox/tubebear-dev.default
 python3 - "$DST" <<'PY'
 import json, os, sys
 profile = sys.argv[1]
