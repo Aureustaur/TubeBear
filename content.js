@@ -55,14 +55,25 @@ if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
     }
   }
 
+  // A menu counts as open only when a person can see it. YouTube keeps closed
+  // popups in the page, some with a real box but no opacity, and counting
+  // those as open stopped all TubeBear work on the page.
+  function popupShown(popup) {
+    const rect = popup.getBoundingClientRect();
+    if (rect.width <= 20 || rect.height <= 20) return false;
+    const style = getComputedStyle(popup);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+    if (Number(style.opacity) === 0) return false;
+    return popup.getAttribute("aria-hidden") !== "true";
+  }
+
   // The player closes its menus when anything else touches its controls.
-  // While a player menu is open, the extension stays away. The context menu
-  // sits on the page body, not inside the player, so look at the whole page.
+  // While a menu is open, the extension stays away. The context menu sits on
+  // the page body, not inside the player, so look at the whole page.
+  const MENU_SELECTOR = ".ytp-popup, ytd-menu-popup-renderer, ytd-multi-page-menu-renderer, yt-sheet-view-model";
+
   function playerMenuOpen() {
-    return Array.from(document.querySelectorAll(".ytp-popup")).some((popup) => {
-      const rect = popup.getBoundingClientRect();
-      return rect.width > 20 && rect.height > 20;
-    });
+    return Array.from(document.querySelectorAll(MENU_SELECTOR)).some(popupShown);
   }
 
   let menuTimer = null;
@@ -80,15 +91,17 @@ if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
   }
 
   function runAll() {
+    const cfg = window.__leanYtConfig;
+    applyFeedRules(cfg.feed);
+    // Hiding page boxes touches no control, so it runs even while a menu is
+    // open. The product card must not wait for a menu to close.
+    window.LeanYTOverlayHider?.sync(cfg.playerOverlays);
     if (playerMenuOpen()) {
       watchMenuClose();
       return;
     }
-    const cfg = window.__leanYtConfig;
-    applyFeedRules(cfg.feed);
     window.LeanYTAdSkid?.sync(cfg.adSkid);
     window.LeanYTMiniplayerKiller?.sync(cfg.miniplayerKiller);
-    window.LeanYTOverlayHider?.sync(cfg.playerOverlays);
     window.LeanYTEndBehavior?.sync(cfg.endBehavior);
     window.LeanYTAIBlocker?.sync(cfg.aiBlocker);
   }

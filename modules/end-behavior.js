@@ -18,12 +18,21 @@ window.LeanYTEndBehavior = (() => {
   // The player closes its own menus on a click on a control. Keep our synthetic
   // click away while one is open. content.js holds back the whole run then;
   // this is the local net. The right-click menu sits on the page body, not
-  // inside the player, so look at the whole page.
+  // inside the player, so look at the whole page. Closed popups do not count:
+  // YouTube hides them with opacity or aria-hidden, and a real box then.
+  const MENU_SELECTOR = ".ytp-popup, ytd-menu-popup-renderer, ytd-multi-page-menu-renderer, yt-sheet-view-model";
+
+  function popupShown(popup) {
+    const rect = popup.getBoundingClientRect();
+    if (rect.width <= 20 || rect.height <= 20) return false;
+    const style = getComputedStyle(popup);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+    if (Number(style.opacity) === 0) return false;
+    return popup.getAttribute("aria-hidden") !== "true";
+  }
+
   function playerPopupOpen() {
-    return Array.from(document.querySelectorAll(".ytp-popup")).some((popup) => {
-      const rect = popup.getBoundingClientRect();
-      return rect.width > 20 && rect.height > 20;
-    });
+    return Array.from(document.querySelectorAll(MENU_SELECTOR)).some(popupShown);
   }
 
   function disableAutoplayToggle() {

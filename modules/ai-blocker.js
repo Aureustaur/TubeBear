@@ -31,6 +31,13 @@ window.LeanYTAIBlocker = (() => {
 
   let activeMenu = null;
 
+  // While a video plays, YouTube's menus and the browser's right-click menu
+  // stay as they are. TubeBear adds its items on feed and search pages only,
+  // because edits to a menu on the watch page closed it at once.
+  function isPlayingPage() {
+    return window.location.pathname === "/watch" || window.location.pathname.startsWith("/shorts/");
+  }
+
   function findCardFromNode(node) {
     let el = node && node.nodeType === 1 ? node : node?.parentElement;
     let depth = 0;
@@ -458,6 +465,7 @@ window.LeanYTAIBlocker = (() => {
 
   function injectNativeMenuItems(cfg) {
     if (!cfg || !cfg.enabled) return;
+    if (isPlayingPage()) return;
 
     visibleMenuPopups().forEach((popup) => {
       const target = menuTargetFor(popup);
@@ -769,6 +777,7 @@ window.LeanYTAIBlocker = (() => {
         if (ev.shiftKey) return;
         const aiCfg = getLatestAiConfig({});
         if (!aiCfg || !aiCfg.enabled) return;
+        if (isPlayingPage()) return;
 
         const targetNode = ev.target instanceof Element ? ev.target : ev.target?.parentElement;
         if (!targetNode) return;

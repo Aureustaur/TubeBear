@@ -31,12 +31,12 @@ A video has three jobs on YouTube: play, sell, and pull you into the next one. T
 
 - **Ad Skid (SponsorBlock).** Skips paid `sponsor` segments through `sponsor.ajay.app`. `selfpromo`, `interaction`, `intro`, and `outro` are opt-in, so a short merch plug (for example the LTT screwdriver) is not cut out. A small toast shows what was skipped and its place in the video, for example `TubeBear: Sponsor segment skipped 14:20 to 15:30`. The toast is inside the player, so it also shows in fullscreen.
 - **Miniplayer Killer.** Blocks the miniplayer button and removes a docked miniplayer when you leave a video.
-- **Player Overlay Hider.** Hides the product and commission card that YouTube puts over the video (the card with a **View** button and an "Earns commission" line), the featured product box, and the older in-player overlay ad boxes. It is on by default and has one switch in the settings.
+- **Player Overlay Hider.** Hides the product and commission card that YouTube puts over the video (the card with a **View** button and an "Earns commission" line), the featured product box, and the older in-player overlay ad boxes. It keeps working while a player menu is open. It is on by default and has one switch in the settings.
 - **Stop-and-Sit End State.** Turns autoplay off and holds a standalone video on its last frame instead of jumping to Up Next or the home feed. Videos inside a playlist (`list=...`) still advance, and Mix/Radio queues are opt-in.
 - **Local AI Video Blocker.**
   - Hides cards that carry a native synthetic/AI disclosure, plus channels, video IDs, and title/description keywords you add.
-  - Adds **Block AI Video** and **Block AI Channel** to the top of YouTube's own three-dot menu on every feed card and on the watch page.
-  - A right-click on a feed card opens the same actions plus **TubeBear Settings**. The player and the page below it keep YouTube's own right-click menu.
+  - Adds **Block AI Video** and **Block AI Channel** to the top of YouTube's own three-dot menu on every feed card. On a watch or Shorts page (while a video plays) TubeBear leaves YouTube's menus alone, so they do not close at once.
+  - A right-click on a feed card opens the same actions plus **TubeBear Settings**. While a video plays, the page keeps the browser's own right-click menu.
   - The watch page gets a **Block AI** button and a guard banner with **Back to Home**, **Watch Anyway** and **Allow Channel**, so a direct link to a blocked video stops and asks first.
   - The watch page also gets a **Mark AI Safe** button. It moves the channel to the AI-safe list and takes the **Block AI** button away, so the channel is never blocked again.
   - An optional soft mode dims clickbait-style AI titles instead of hiding them.
