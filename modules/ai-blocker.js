@@ -50,13 +50,24 @@ window.LeanYTAIBlocker = (() => {
     }
   }
 
+  // A right click on the main player belongs to YouTube. The hover preview
+  // over a feed card is a player too, but that card keeps the TubeBear menu.
+  function inMainPlayer(node) {
+    const el = node && node.nodeType === 1 ? node : node?.parentElement;
+    if (!el || !el.closest) return false;
+    if (el.closest("#inline-preview-player, ytd-video-preview")) return false;
+    return Boolean(el.closest("#movie_player, ytd-player, #player-container-outer, #player-container"));
+  }
+
   // The hover preview player covers the picture but is not a child of the
   // card, so a right click on the picture gives the player as the target.
   // Look through the stack at the pointer and take the first card in it.
+  // Stop at the main player, so a click on it never reaches a card behind.
   function findCardAtPoint(ev) {
     if (typeof document.elementsFromPoint !== "function") return null;
     const stack = document.elementsFromPoint(ev.clientX || 0, ev.clientY || 0) || [];
     for (const node of stack) {
+      if (inMainPlayer(node)) return null;
       const card = findCardFromNode(node);
       if (card) return card;
     }
@@ -761,6 +772,7 @@ window.LeanYTAIBlocker = (() => {
 
         const targetNode = ev.target instanceof Element ? ev.target : ev.target?.parentElement;
         if (!targetNode) return;
+        if (inMainPlayer(targetNode)) return;
 
         // Cards only. On the player the right click stays YouTube's own.
         // A hover preview hides the card element, so fall back to the stack
