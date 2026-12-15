@@ -88,6 +88,7 @@ if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
     applyFeedRules(cfg.feed);
     window.LeanYTAdSkid?.sync(cfg.adSkid);
     window.LeanYTMiniplayerKiller?.sync(cfg.miniplayerKiller);
+    window.LeanYTOverlayHider?.sync(cfg.playerOverlays);
     window.LeanYTEndBehavior?.sync(cfg.endBehavior);
     window.LeanYTAIBlocker?.sync(cfg.aiBlocker);
   }

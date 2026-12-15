@@ -31,6 +31,7 @@ A video has three jobs on YouTube: play, sell, and pull you into the next one. T
 
 - **Ad Skid (SponsorBlock).** Skips paid `sponsor` segments through `sponsor.ajay.app`. `selfpromo`, `interaction`, `intro`, and `outro` are opt-in, so a short merch plug (for example the LTT screwdriver) is not cut out. A small toast shows what was skipped and its place in the video, for example `TubeBear: Sponsor segment skipped 14:20 to 15:30`. The toast is inside the player, so it also shows in fullscreen.
 - **Miniplayer Killer.** Blocks the miniplayer button and removes a docked miniplayer when you leave a video.
+- **Player Overlay Hider.** Hides the product and commission card that YouTube puts over the video (the card with a **View** button and an "Earns commission" line), the featured product box, and the older in-player overlay ad boxes. It is on by default and has one switch in the settings.
 - **Stop-and-Sit End State.** Turns autoplay off and holds a standalone video on its last frame instead of jumping to Up Next or the home feed. Videos inside a playlist (`list=...`) still advance, and Mix/Radio queues are opt-in.
 - **Local AI Video Blocker.**
   - Hides cards that carry a native synthetic/AI disclosure, plus channels, video IDs, and title/description keywords you add.
@@ -285,6 +286,7 @@ The toolbar button opens the settings page. Settings are saved in `browser.stora
 
 - **Ad Skid:** on/off and which SponsorBlock categories to skip. Only `sponsor` is on by default. Upgrade from version 1 moves the old default set to this one, but keeps any set you chose yourself.
 - **Miniplayer and end state:** miniplayer on/off, autoplay off, playlist advance, Mix queues.
+- **Player overlays:** hide the product and commission card in the player. On by default.
 - **Feed cleanup:** hide watched items, the watched percent threshold, home to Subscriptions.
 - **AI Video Blocker:** native label blocking, soft mode, description matching, blocked channels, AI-safe channels, blocked and allowed video IDs with a count and a clear button for each list, and keyword rules.
 - **Site Manager:** every saved entry in one place, with a **Remove** button on each one. **Export Block Lists CSV** writes `type,value` rows; **Import Block Lists CSV** adds the rows it does not have yet. Types are `channel-block`, `channel-allow`, `video-block`, `video-allow` and `keyword`.
@@ -304,6 +306,7 @@ TubeBear collects no analytics and no telemetry, and it has no server of its own
 | `content.js` | Reads settings, applies feed rules, and calls the modules |
 | `modules/ad-skid.js` | SponsorBlock lookup, segment skip, skip toast |
 | `modules/miniplayer-killer.js` | Miniplayer button and overlay removal |
+| `modules/overlay-hider.js` | Hides product, commission and overlay ad boxes inside the player |
 | `modules/end-behavior.js` | Autoplay off, countdown cancel, hold the last frame |
 | `modules/ai-blocker.js` | Card and watch-page filtering, menus, guard banner |
 | `options.html`, `options.js` | Settings page with export and import |
@@ -326,7 +329,7 @@ Pushing a `v*` tag runs these checks in GitHub Actions, then attaches the two fi
 
 The workflow can also send the release to Firefox Add-ons. Store the API key and secret as repository secrets named `AMO_API_KEY` and `AMO_API_SECRET` (`gh secret set AMO_API_KEY` and `gh secret set AMO_API_SECRET`). With both set, the run uploads the add-on as a listed version and attaches the signed `.xpi` to the release. Review can take longer than the run waits. When that happens the step gives a warning and the run still passes. You can then download the signed file from the add-on page on Firefox Add-ons. Without the secrets, that step is skipped and the rest of the release continues.
 
-After that, a manual pass on YouTube in Firefox: a sponsored video for the skip toast, a blocked channel for the card filter, the three-dot menu on two cards and on the watch page, the settings gear in fullscreen, a right-click on a card, a right-click on the player and on the page below it, the guard banner, and **Watch Anyway**. Chromium support is new in 1.1.0 and is checked for a clean load; the YouTube features are developed and tested on Firefox.
+After that, a manual pass on YouTube in Firefox: a sponsored video for the skip toast, a video with a product card in the player, a blocked channel for the card filter, the three-dot menu on two cards and on the watch page, the settings gear in fullscreen, a right-click on a card, a right-click on the player and on the page below it, the guard banner, and **Watch Anyway**. Chromium support is new in 1.1.0 and is checked for a clean load; the YouTube features are developed and tested on Firefox.
 
 ## Bear Built Ecosystem
 

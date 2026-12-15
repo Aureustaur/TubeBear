@@ -21,6 +21,9 @@ if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
       enabled: true,
       removeElement: true
     },
+    playerOverlays: {
+      enabled: true
+    },
     endBehavior: {
       enabled: true,
       disableAutoplay: true,
@@ -64,6 +67,7 @@ if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
       schemaVersion: SCHEMA_VERSION,
       adSkid: adSkidConfig(s.adSkid, s.schemaVersion),
       miniplayerKiller: { ...DEFAULT_CONFIG.miniplayerKiller, ...(s.miniplayerKiller || {}) },
+      playerOverlays: { ...DEFAULT_CONFIG.playerOverlays, ...(s.playerOverlays || {}) },
       endBehavior: { ...DEFAULT_CONFIG.endBehavior, ...(s.endBehavior || {}) },
       aiBlocker: { ...DEFAULT_CONFIG.aiBlocker, ...(s.aiBlocker || {}) },
       feed: { ...DEFAULT_CONFIG.feed, ...(s.feed || {}) }

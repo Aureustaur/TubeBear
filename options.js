@@ -194,6 +194,7 @@ function populateForm(cfg) {
   document.getElementById("allowPlaylists").checked = Boolean(cfg.endBehavior.allowPlaylists);
   document.getElementById("allowMixPlaylists").checked = Boolean(cfg.endBehavior.allowMixPlaylists);
 
+  document.getElementById("hidePlayerOverlays").checked = Boolean(cfg.playerOverlays.enabled);
   document.getElementById("hideWatched").checked = Boolean(cfg.feed.hideWatched);
   document.getElementById("redirectHome").checked = Boolean(cfg.feed.redirectHomeToSubscriptions);
   document.getElementById("watchedThreshold").value = cfg.feed.watchedThresholdPct ?? 85;
@@ -235,6 +236,10 @@ function collectFormConfig(existing) {
       disableAutoplay: document.getElementById("disableAutoplay").checked,
       allowPlaylists: document.getElementById("allowPlaylists").checked,
       allowMixPlaylists: document.getElementById("allowMixPlaylists").checked
+    },
+    playerOverlays: {
+      ...existing.playerOverlays,
+      enabled: document.getElementById("hidePlayerOverlays").checked
     },
     feed: {
       ...existing.feed,

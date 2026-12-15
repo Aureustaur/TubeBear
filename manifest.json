@@ -53,6 +53,7 @@
         "modules/config.js",
         "modules/ad-skid.js",
         "modules/miniplayer-killer.js",
+        "modules/overlay-hider.js",
         "modules/end-behavior.js",
         "modules/ai-blocker.js",
         "content.js"
