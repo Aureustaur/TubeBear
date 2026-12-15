@@ -5,7 +5,7 @@
 
   **Local-first YouTube cleanup for Firefox and Chromium. Skips sponsor segments, kills the miniplayer, holds the last frame, and blocks AI videos. No account, no server, no telemetry.**
 
-  [![Version: v1.1.3](https://img.shields.io/badge/Version-v1.1.3-success.svg)](https://github.com/Aureustaur/TubeBear/releases)
+  [![Version: v1.1.4](https://img.shields.io/badge/Version-v1.1.4-success.svg)](https://github.com/Aureustaur/TubeBear/releases)
   [![Firefox Add-ons](https://img.shields.io/badge/Firefox_Add--ons-Install-FF7139.svg)](https://addons.mozilla.org/firefox/addon/tubebear/)
   [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
   [![Platform: Firefox | Chromium](https://img.shields.io/badge/Platform-Firefox_%7C_Chromium-orange.svg)](#install)
@@ -50,8 +50,8 @@ Firefox users install TubeBear from [Firefox Add-ons](https://addons.mozilla.org
 | Browser | File or link | Type |
 | :--- | :--- | :--- |
 | Firefox 142 and newer | [Firefox Add-ons listing](https://addons.mozilla.org/firefox/addon/tubebear/) | Signed add-on, updates itself |
-| Firefox, manual load | `tubebear-1.1.3-firefox.zip` | Unsigned file for a temporary add-on or a Developer Edition install |
-| Chrome, Edge, Brave, Vivaldi, Opera, Chromium 88 and newer | `tubebear-1.1.3-chrome.zip` | Unpacked extension folder |
+| Firefox, manual load | `tubebear-1.1.4-firefox.zip` | Unsigned file for a temporary add-on or a Developer Edition install |
+| Chrome, Edge, Brave, Vivaldi, Opera, Chromium 88 and newer | `tubebear-1.1.4-chrome.zip` | Unpacked extension folder |
 
 `SHA256SUMS` on the release page holds the checksum of both files:
 
@@ -71,7 +71,7 @@ The store copy is signed and updates itself when a new version is approved.
 
 **Manual load: temporary add-on (any Firefox, gone when the browser closes):**
 
-1. Download and unzip `tubebear-1.1.3-firefox.zip`. You get a folder with `manifest.json` inside.
+1. Download and unzip `tubebear-1.1.4-firefox.zip`. You get a folder with `manifest.json` inside.
 2. Open `about:debugging#/runtime/this-firefox`.
 3. Press **Load Temporary Add-on…** and pick `manifest.json` inside that folder.
 4. TubeBear appears in the list. Open YouTube and press the TubeBear button in the toolbar to change settings.
@@ -191,7 +191,7 @@ PY
 | Bookmarks and history | The two counts match the old profile. No `places.sqlite.corrupt` file appears after the first start. |
 | Cookies | The count is not zero, and the sites you use are in the list. |
 | Add-ons | `about:addons` shows your old list. TubeBear is in it with its toggle on, and with a warning that TubeBear could not be verified. The card shows the name only, not the version. |
-| TubeBear version | `extensions.json` in the new profile shows the build number, for example `1.1.3.797124641`. The last part is the time of the build, so it changes on each install. |
+| TubeBear version | `extensions.json` in the new profile shows the build number, for example `1.1.4.797124641`. The last part is the time of the build, so it changes on each install. |
 | TubeBear state | The same file shows TubeBear with `"active": true` and `"signedState": 0`. |
 | Sign-in | YouTube and one saved login still work. |
 
@@ -215,7 +215,7 @@ The run on this machine came out like this: 781 bookmarks and 65,188 history row
 
 **Unpacked extension (all Chromium browsers):**
 
-1. Download and unzip `tubebear-1.1.3-chrome.zip`. You get a folder named `tubebear-1.1.3-chrome` with `manifest.json` inside.
+1. Download and unzip `tubebear-1.1.4-chrome.zip`. You get a folder named `tubebear-1.1.4-chrome` with `manifest.json` inside.
 2. Open `chrome://extensions` (or `edge://extensions`, `brave://extensions`).
 3. Turn on **Developer mode**.
 4. Press **Load unpacked** and pick that folder.
@@ -268,9 +268,9 @@ web-ext build --overwrite-dest --ignore-files="README.md" "LICENSE" ".gitignore"
 node scripts/build-chrome.mjs
 
 # Release files for the two browser families
-cp web-ext-artifacts/tubebear-1.1.3.zip dist/tubebear-1.1.3-firefox.zip
-(cd dist && cp -r chrome tubebear-1.1.3-chrome && zip -qr tubebear-1.1.3-chrome.zip tubebear-1.1.3-chrome)
-cd dist && sha256sum tubebear-1.1.3-firefox.zip tubebear-1.1.3-chrome.zip > SHA256SUMS
+cp web-ext-artifacts/tubebear-1.1.4.zip dist/tubebear-1.1.4-firefox.zip
+(cd dist && cp -r chrome tubebear-1.1.4-chrome && zip -qr tubebear-1.1.4-chrome.zip tubebear-1.1.4-chrome)
+cd dist && sha256sum tubebear-1.1.4-firefox.zip tubebear-1.1.4-chrome.zip > SHA256SUMS
 ```
 
 To try the source without packing it:
