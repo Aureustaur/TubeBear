@@ -5,8 +5,8 @@
 
   **Local-first YouTube cleanup for Firefox and Chromium. Skips sponsor segments, kills the miniplayer, holds the last frame, and blocks AI videos. No account, no server, no telemetry.**
 
-  [![Version: v1.1.4](https://img.shields.io/badge/Version-v1.1.4-success.svg)](https://github.com/Aureustaur/TubeBear/releases)
-  [![Firefox Add-ons](https://img.shields.io/badge/Firefox_Add--ons-Install-FF7139.svg)](https://addons.mozilla.org/firefox/addon/tubebear/)
+  [![Version: v2.0.0](https://img.shields.io/badge/Version-v2.0.0-success.svg)](https://github.com/Aureustaur/TubeBear/releases)
+  [![Firefox Add-ons](https://img.shields.io/badge/Firefox_Add--ons-Install-FF7139.svg)](https://addons.mozilla.org/en-US/firefox/addon/tubebear/)
   [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
   [![Platform: Firefox | Chromium](https://img.shields.io/badge/Platform-Firefox_%7C_Chromium-orange.svg)](#install)
   [![Stack: JavaScript | WebExtensions MV3](https://img.shields.io/badge/Stack-JavaScript_%7C_WebExtensions_MV3-red.svg)](#architecture)
@@ -25,16 +25,17 @@ TubeBear is a small WebExtension that removes the friction of watching YouTube. 
 
 ## Why TubeBear?
 
-A video has three jobs on YouTube: play, sell, and pull you into the next one. TubeBear keeps the first and drops the rest. It has no account, no cloud sync, no analytics, and no AI service of its own. The only network request it makes is the SponsorBlock lookup for the video you are watching, and only when you leave that feature on.
+A video has three jobs on YouTube: play, sell, and pull you into the next one. TubeBear keeps the first and drops the rest. It has no account, no cloud sync, no analytics, and no AI service of its own. It makes two network requests, and both are off until you turn them on: the SponsorBlock lookup for the video you are watching, and the optional daily AiSList channel blocklist sync.
 
 ## Features
 
-- **Ad Skid (SponsorBlock).** Skips paid `sponsor` segments through `sponsor.ajay.app`. `selfpromo`, `interaction`, `intro`, and `outro` are opt-in, so a short merch plug (for example the LTT screwdriver) is not cut out. A small toast shows what was skipped and its place in the video, for example `TubeBear: Sponsor segment skipped 14:20 to 15:30`. The toast is inside the player, so it also shows in fullscreen.
+- **Ad Skid (SponsorBlock).** Skips paid `sponsor` segments through `sponsor.ajay.app`. `selfpromo`, `interaction`, `intro`, and `outro` are opt-in, so a short merch plug (for example the LTT screwdriver) is not cut out. It skips each segment only once, so a rewind to catch clipped content is not pulled forward again. It ignores segments shorter than 3 seconds and uses only `skip` actions. A small toast shows what was skipped and its place in the video, for example `TubeBear: Sponsor segment skipped 14:20 to 15:30`. The toast is inside the player, so it also shows in fullscreen.
 - **Miniplayer Killer.** Blocks the miniplayer button and removes a docked miniplayer when you leave a video.
 - **Player Overlay Hider.** Hides the product and commission card that YouTube puts over the video (the card with a **View** button and an "Earns commission" line), the featured product box, and the older in-player overlay ad boxes. It keeps working while a player menu is open. It is on by default and has one switch in the settings.
 - **Stop-and-Sit End State.** Turns autoplay off and holds a standalone video on its last frame instead of jumping to Up Next or the home feed. Videos inside a playlist (`list=...`) still advance, and Mix/Radio queues are opt-in.
 - **Local AI Video Blocker.**
-  - Hides cards that carry a native synthetic/AI disclosure, plus channels, video IDs, and title/description keywords you add.
+  - Hides cards that carry a native synthetic/AI disclosure, plus channels, video IDs, and title/description keywords you add. Channel entries match a name, an `@handle`, or a `UC...` channel ID, so a channel rename does not bypass a block.
+  - An optional daily sync adds the community AiSList channel blocklist. It is off by default. Turn it on in the settings; **Sync Now** fetches the list on demand, and the last list stays in the local cache.
   - Adds **Block AI Video** and **Block AI Channel** to the top of YouTube's own three-dot menu on every feed card. On a watch or Shorts page (while a video plays) TubeBear leaves YouTube's menus alone, so they do not close at once.
   - A right-click on a feed card opens the same actions plus **TubeBear Settings**. While a video plays, the page keeps the browser's own right-click menu.
   - The watch page gets a **Block AI** button and a guard banner with **Back to Home**, **Watch Anyway** and **Allow Channel**, so a direct link to a blocked video stops and asks first.
@@ -45,15 +46,15 @@ A video has three jobs on YouTube: play, sell, and pull you into the next one. T
 
 ## Install
 
-Firefox users install TubeBear from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/tubebear/). That copy is signed, reviewed, and updates itself. Chromium users load it unpacked. The release page also holds a file for each browser family:
+For most people, install TubeBear from [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/tubebear/). Mozilla signs and reviews that copy, and it updates itself. You do not need a developer build or any manual steps.
 
-| Browser | File or link | Type |
-| :--- | :--- | :--- |
-| Firefox 142 and newer | [Firefox Add-ons listing](https://addons.mozilla.org/firefox/addon/tubebear/) | Signed add-on, updates itself |
-| Firefox, manual load | `tubebear-1.1.4-firefox.zip` | Unsigned file for a temporary add-on or a Developer Edition install |
-| Chrome, Edge, Brave, Vivaldi, Opera, Chromium 88 and newer | `tubebear-1.1.4-chrome.zip` | Unpacked extension folder |
+| Browser | How to install |
+| :--- | :--- |
+| Firefox 142 and newer | [Firefox Add-ons listing](https://addons.mozilla.org/en-US/firefox/addon/tubebear/) — press **Add to Firefox**, then **Add** |
+| Firefox Developer Edition (optional test) | Developer build from this folder — see [Firefox Developer Edition](#firefox-developer-edition-optional) |
+| Chrome, Edge, Brave, Vivaldi, Opera, Chromium 88 and newer | Unpacked `tubebear-2.0.0-chrome.zip` — see [Chromium browsers](#chromium-browsers-chrome-edge-brave-vivaldi-opera) |
 
-`SHA256SUMS` on the release page holds the checksum of both files:
+The release page also holds the two zip files. `SHA256SUMS` holds the checksum of both:
 
 ```sh
 sha256sum -c SHA256SUMS --ignore-missing
@@ -61,161 +62,40 @@ sha256sum -c SHA256SUMS --ignore-missing
 
 ### Firefox
 
-**From Firefox Add-ons (recommended):**
+**Normal install (recommended for most people):**
 
-1. Open the [TubeBear listing](https://addons.mozilla.org/firefox/addon/tubebear/).
+1. Open the [TubeBear page on Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/tubebear/).
 2. Press **Add to Firefox**, then **Add**.
 3. Open YouTube and press the TubeBear button in the toolbar to change settings.
 
-The store copy is signed and updates itself when a new version is approved.
+That copy is signed by Mozilla, reviewed, and updates itself when a new version is approved. It works on Firefox Release, Developer Edition, ESR, and Nightly.
 
-**Manual load: temporary add-on (any Firefox, gone when the browser closes):**
+### Firefox Developer Edition (optional)
 
-1. Download and unzip `tubebear-1.1.4-firefox.zip`. You get a folder with `manifest.json` inside.
-2. Open `about:debugging#/runtime/this-firefox`.
-3. Press **Load Temporary Add-on…** and pick `manifest.json` inside that folder.
-4. TubeBear appears in the list. Open YouTube and press the TubeBear button in the toolbar to change settings.
+Use this path only when you want to test TubeBear from this folder or from the release zip before a store update. Developer Edition accepts an unsigned add-on.
 
-**Manual load: permanent add-on (Firefox ESR, Developer Edition or Nightly only):**
+1. Get the file. Download `tubebear-2.0.0-firefox.zip` from the [v2.0.0 release](https://github.com/Aureustaur/TubeBear/releases/tag/v2.0.0), or build it from the source:
 
-1. Open `about:config` and set `xpinstall.signatures.required` to `false`.
-2. Open `about:addons`, press the gear button, then **Install Add-on From File…** and pick the unzipped `manifest.json`.
-3. Restart Firefox. The add-on stays installed.
+   ```sh
+   web-ext build --overwrite-dest --ignore-files="README.md" "LICENSE" ".gitignore" "dist" "scripts"
+   ```
 
-Plain Firefox Release does not allow a permanent unsigned add-on. Use the store listing, the temporary load, or `web-ext run` from the source, which keeps a separate test profile.
+   The build writes `web-ext-artifacts/tubebear-2.0.0.zip`.
+2. Open `about:config` in Developer Edition and set `xpinstall.signatures.required` to `false`.
+3. Open `about:addons`, press the gear button, then **Install Add-on From File…** and pick the zip file.
+4. Restart Developer Edition. The add-on stays installed.
 
-**Local build, kept installed (Firefox ESR, Developer Edition or Nightly):** run `./scripts/install-local.sh` to build this folder and copy it into your Firefox profile. The profile must allow unsigned add-ons: set `xpinstall.signatures.required` to `false` in its `user.js`. A release Firefox refuses the build, and the script stops with a message when that is the case.
+To start a fresh test profile from the source with `web-ext` instead, run `web-ext run`. It keeps its own profile and leaves your normal profile and the store copy alone.
 
-The script looks at `profiles.ini` and at every profile folder under `~/.mozilla/firefox`, and it takes the first profile that allows an unsigned build. So a copied profile with the preference off wins over the release profile, and a plain run needs no setting. Set `FIREFOX_PROFILE` only when you want a different profile, for example:
+For a quick test in any Firefox, open `about:debugging#/runtime/this-firefox`, press **Load Temporary Add-on…**, and pick `manifest.json` from the unzipped file. This temporary copy is gone when the browser closes.
 
-```sh
-FIREFOX_PROFILE=/home/you/.mozilla/firefox/your-profile ./scripts/install-local.sh
-```
-
-Each build gets its own version number, so Firefox treats it as an update. Quit Firefox and start it again to load it. Run the script again after you change the source.
-
-### Firefox Developer Edition with a copied profile (repeat after a reinstall)
-
-This is the setup to repeat on a new machine or after a reinstall: Firefox Developer Edition, your own data, and TubeBear from this folder. Developer Edition accepts an unsigned build, so it can keep TubeBear.
-
-**1. Install Developer Edition.**
-
-On Arch and CachyOS, use the package:
-
-```sh
-sudo pacman -S firefox-developer-edition
-firefox-developer-edition --version
-```
-
-On other systems, take the tarball from Mozilla and keep it in your home folder. This needs no root:
-
-```sh
-cd /tmp
-curl -sSL -o dev.tar.xz "https://download.mozilla.org/?product=firefox-devedition-latest-ssl&os=linux64&lang=en-US"
-mkdir -p /tmp/dev ~/.local/opt
-tar -xf dev.tar.xz -C /tmp/dev
-rm -rf ~/.local/opt/firefox-developer-edition
-mv /tmp/dev/firefox ~/.local/opt/firefox-developer-edition
-~/.local/opt/firefox-developer-edition/firefox --version
-```
-
-The steps below use the command `firefox-developer-edition`. If you took the tarball, use the full path `~/.local/opt/firefox-developer-edition/firefox` instead, or put that folder in your `PATH`.
-
-**2. Make a new profile and copy your data.** Quit the Firefox you copy from first, so the databases are complete. Copy the data files, not the whole folder: the cache and the site storage are more than a gigabyte and are not needed.
-
-```sh
-SRC=$HOME/.mozilla/firefox/<old-profile>
-DST=$HOME/.mozilla/firefox/tubebear-dev.default
-mkdir -p "$DST"
-for f in places.sqlite favicons.sqlite cookies.sqlite permissions.sqlite cert9.db key4.db \
-         pkcs11.txt logins.json prefs.js handlers.json search.json.mozlz4 \
-         content-prefs.sqlite formhistory.sqlite; do
-  [ -f "$SRC/$f" ] && cp -a "$SRC/$f" "$DST/"
-done
-cp -a "$SRC/extensions" "$DST/extensions"
-```
-
-**3. Allow an unsigned add-on in that profile only:**
-
-```sh
-DST=$HOME/.mozilla/firefox/tubebear-dev.default
-cat > "$DST/user.js" <<'EOF'
-user_pref("xpinstall.signatures.required", false);
-user_pref("extensions.autoDisableScopes", 0);
-EOF
-```
-
-**4. Put the TubeBear build in it:**
-
-```sh
-./scripts/install-local.sh
-```
-
-The script finds a profile that allows an unsigned build, so it takes the copied profile by itself. If you keep a second profile like that, name this one instead: `FIREFOX_PROFILE=$HOME/.mozilla/firefox/tubebear-dev.default ./scripts/install-local.sh`.
-
-**5. Start it with that profile.** A menu entry saves typing:
-
-```sh
-DST=$HOME/.mozilla/firefox/tubebear-dev.default
-cat > ~/.local/share/applications/firefox-developer-tubebear.desktop <<EOF
-[Desktop Entry]
-Type=Application
-Name=Firefox Developer Edition (TubeBear)
-Exec=firefox-developer-edition --no-remote --profile $DST %u
-Icon=firefox-developer-edition
-Terminal=false
-Categories=Network;WebBrowser;
-EOF
-chmod +x ~/.local/share/applications/firefox-developer-tubebear.desktop
-```
-
-**Checks after the copy.** Run these before you trust the new profile:
-
-```sh
-DST=$HOME/.mozilla/firefox/tubebear-dev.default
-python3 - "$DST" <<'PY'
-import os, sqlite3, sys
-profile = sys.argv[1]
-c = sqlite3.connect(os.path.join(profile, "places.sqlite"))
-print("bookmarks", c.execute("select count(*) from moz_bookmarks").fetchone()[0])
-print("history", c.execute("select count(*) from moz_places").fetchone()[0])
-c.close()
-c = sqlite3.connect(os.path.join(profile, "cookies.sqlite"))
-print("cookies", c.execute("select count(*) from moz_cookies").fetchone()[0])
-print("sites", c.execute("select count(distinct host) from moz_cookies").fetchone()[0])
-PY
-```
-
-| Check | Pass when |
-| :--- | :--- |
-| Bookmarks and history | The two counts match the old profile. No `places.sqlite.corrupt` file appears after the first start. |
-| Cookies | The count is not zero, and the sites you use are in the list. |
-| Add-ons | `about:addons` shows your old list. TubeBear is in it with its toggle on, and with a warning that TubeBear could not be verified. The card shows the name only, not the version. |
-| TubeBear version | `extensions.json` in the new profile shows the build number, for example `1.1.4.797124641`. The last part is the time of the build, so it changes on each install. |
-| TubeBear state | The same file shows TubeBear with `"active": true` and `"signedState": 0`. |
-| Sign-in | YouTube and one saved login still work. |
-
-The add-on card does not always show the version. Read the version from the profile file:
-
-```sh
-DST=$HOME/.mozilla/firefox/tubebear-dev.default
-python3 - "$DST" <<'PY'
-import json, os, sys
-profile = sys.argv[1]
-data = json.load(open(os.path.join(profile, "extensions.json")))
-for addon in data["addons"]:
-    if addon["id"] == "tubebear@morninglion.local":
-        print(addon["version"], "| active:", addon["active"], "| signedState:", addon["signedState"])
-PY
-```
-
-The run on this machine came out like this: 781 bookmarks and 65,188 history rows before and after the first start, no corrupt file, 1,420 cookies on 403 sites, and 20 of 26 add-ons active. The counts grow as you browse, so your own numbers can differ; what matters is that they match before and after the copy.
+Plain Firefox Release does not allow a permanent unsigned add-on. On Firefox Release, use the [Firefox Add-ons listing](https://addons.mozilla.org/en-US/firefox/addon/tubebear/).
 
 ### Chromium browsers (Chrome, Edge, Brave, Vivaldi, Opera)
 
 **Unpacked extension (all Chromium browsers):**
 
-1. Download and unzip `tubebear-1.1.4-chrome.zip`. You get a folder named `tubebear-1.1.4-chrome` with `manifest.json` inside.
+1. Download and unzip `tubebear-2.0.0-chrome.zip`. You get a folder named `tubebear-2.0.0-chrome` with `manifest.json` inside.
 2. Open `chrome://extensions` (or `edge://extensions`, `brave://extensions`).
 3. Turn on **Developer mode**.
 4. Press **Load unpacked** and pick that folder.
@@ -268,9 +148,9 @@ web-ext build --overwrite-dest --ignore-files="README.md" "LICENSE" ".gitignore"
 node scripts/build-chrome.mjs
 
 # Release files for the two browser families
-cp web-ext-artifacts/tubebear-1.1.4.zip dist/tubebear-1.1.4-firefox.zip
-(cd dist && cp -r chrome tubebear-1.1.4-chrome && zip -qr tubebear-1.1.4-chrome.zip tubebear-1.1.4-chrome)
-cd dist && sha256sum tubebear-1.1.4-firefox.zip tubebear-1.1.4-chrome.zip > SHA256SUMS
+cp web-ext-artifacts/tubebear-2.0.0.zip dist/tubebear-2.0.0-firefox.zip
+(cd dist && cp -r chrome tubebear-2.0.0-chrome && zip -qr tubebear-2.0.0-chrome.zip tubebear-2.0.0-chrome)
+cd dist && sha256sum tubebear-2.0.0-firefox.zip tubebear-2.0.0-chrome.zip > SHA256SUMS
 ```
 
 To try the source without packing it:
@@ -284,17 +164,17 @@ web-ext run --firefox-profile default-release # copy of your own profile, keeps 
 
 The toolbar button opens the settings page. Settings are saved in `browser.storage.local` and apply to every YouTube tab at once.
 
-- **Ad Skid:** on/off and which SponsorBlock categories to skip. Only `sponsor` is on by default. Upgrade from version 1 moves the old default set to this one, but keeps any set you chose yourself.
+- **Ad Skid:** on/off and which SponsorBlock categories to skip. Only `sponsor` is on by default. Upgrade from version 1 moves the old default set to this one, but keeps any set you chose yourself. Segments under 3 seconds are ignored, and each segment is skipped only once per video.
 - **Miniplayer and end state:** miniplayer on/off, autoplay off, playlist advance, Mix queues.
 - **Player overlays:** hide the product and commission card in the player. On by default.
 - **Feed cleanup:** hide watched items, the watched percent threshold, home to Subscriptions.
-- **AI Video Blocker:** native label blocking, soft mode, description matching, blocked channels, AI-safe channels, blocked and allowed video IDs with a count and a clear button for each list, and keyword rules.
+- **AI Video Blocker:** native label blocking, the optional AiSList daily sync with a **Sync Now** button and cache status, soft mode, description matching, blocked channels (name, `@handle`, or `UC...` channel ID), AI-safe channels, blocked and allowed video IDs with a count and a clear button for each list, and keyword rules.
 - **Site Manager:** every saved entry in one place, with a **Remove** button on each one. **Export Block Lists CSV** writes `type,value` rows; **Import Block Lists CSV** adds the rows it does not have yet. Types are `channel-block`, `channel-allow`, `video-block`, `video-allow` and `keyword`.
 - **Backup:** export and import the whole configuration as JSON.
 
 ## Privacy
 
-TubeBear collects no analytics and no telemetry, and it has no server of its own. When SponsorBlock skipping is on, the extension sends the current video ID to `https://sponsor.ajay.app/api/skipSegments` to fetch its segments. Turn the feature off and TubeBear makes no network request at all. Block lists, keywords, and preferences stay in your browser profile.
+TubeBear collects no analytics and no telemetry, and it has no server of its own. When SponsorBlock skipping is on, the extension sends the current video ID to `https://sponsor.ajay.app/api/skipSegments` to fetch its segments. When the optional AiSList sync is on, the background script downloads the public channel blocklist from `https://raw.githubusercontent.com/Override92/AiSList/main/AiSList/aislist_blocklist.txt` and keeps it in local storage. With both features off, TubeBear makes no network request at all. Block lists, keywords, and preferences stay in your browser profile.
 
 ## Architecture
 

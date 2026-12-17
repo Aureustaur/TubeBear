@@ -1,5 +1,7 @@
 ## TubeBear 2.0.0
 
+Install or update from Firefox Add-ons: https://addons.mozilla.org/en-US/firefox/addon/tubebear/
+
 ### New Features
 - **Opt-in Community AI Blocklist (AiSList):** Added an optional daily sync in Settings (off by default) with a manual **Sync Now** button and local cache status.
 - **Channel ID (`UC...`) Blocking:** The AI Video Blocker now matches YouTube channel IDs alongside channel names and `@handles`, so channel rebrands do not bypass blocks.
