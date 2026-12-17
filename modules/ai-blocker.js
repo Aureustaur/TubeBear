@@ -30,6 +30,46 @@ window.LeanYTAIBlocker = (() => {
   const MENU_ITEM_ATTR = "data-tubebear-menu-item";
 
   let activeMenu = null;
+  let aislistSet = new Set();
+  let aislistInitDone = false;
+
+  async function loadAiSListCache() {
+    try {
+      const { aislistCache } = await browser.storage.local.get("aislistCache");
+      const ids = Array.isArray(aislistCache?.channelIds) ? aislistCache.channelIds : [];
+      aislistSet = new Set(ids);
+    } catch (_) {
+      aislistSet = new Set();
+    }
+  }
+
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.aislistCache) {
+      const ids = Array.isArray(changes.aislistCache.newValue?.channelIds)
+        ? changes.aislistCache.newValue.channelIds
+        : [];
+      aislistSet = new Set(ids);
+    }
+  });
+
+  function extractChannelIdFromCard(card) {
+    const link = card.querySelector("a[href*='/channel/UC']");
+    if (link) {
+      const m = (link.getAttribute("href") || "").match(/\/channel\/(UC[a-zA-Z0-9_-]{22})/);
+      if (m) return m[1];
+    }
+    const d = card.data || card.__data?.data || card.polymerController?.data;
+    const runs =
+      d?.longBylineText?.runs ||
+      d?.shortBylineText?.runs ||
+      d?.ownerText?.runs ||
+      [];
+    for (const r of runs) {
+      const bid = r?.navigationEndpoint?.browseEndpoint?.browseId;
+      if (typeof bid === "string" && bid.startsWith("UC")) return bid;
+    }
+    return "";
+  }
 
   // While a video plays, YouTube's menus and the browser's right-click menu
   // stay as they are. TubeBear adds its items on feed and search pages only,
@@ -158,7 +198,8 @@ window.LeanYTAIBlocker = (() => {
     );
     const titleText = titleEl ? (titleEl.textContent || "").trim() : "";
 
-    return { vid, channelText, channelHandle, titleText };
+    const channelId = extractChannelIdFromCard(card);
+    return { vid, channelText, channelHandle, channelId, titleText };
   }
 
   function extractWatchMeta() {
@@ -173,14 +214,20 @@ window.LeanYTAIBlocker = (() => {
       : (channelText.startsWith("@") ? channelText.split(/\s+/)[0] : "");
     const titleEl = document.querySelector("ytd-watch-metadata h1, h1.ytd-watch-metadata");
     const titleText = titleEl ? (titleEl.textContent || "").trim() : "";
-    return { vid, channelText, channelHandle, titleText };
+    let channelId = document.querySelector("meta[itemprop='channelId']")?.getAttribute("content") || "";
+    if (!channelId) {
+      const cidLink = document.querySelector("ytd-watch-metadata a[href*='/channel/UC'], #owner a[href*='/channel/UC']");
+      const m = (cidLink?.getAttribute("href") || "").match(/\/channel\/(UC[a-zA-Z0-9_-]{22})/);
+      if (m) channelId = m[1];
+    }
+    return { vid, channelText, channelHandle, channelId, titleText };
   }
 
-  function isAllowlisted(videoId, channelText, channelHandle, cfg) {
+  function isAllowlisted(videoId, channelText, channelHandle, cfg, channelId = "") {
     const vids = new Set((cfg.allowedVideoIds || []).map((v) => String(v).toLowerCase()));
     if (videoId && vids.has(String(videoId).toLowerCase())) return true;
 
-    const candidates = [channelText, channelHandle].map((s) => String(s || "").toLowerCase()).filter(Boolean);
+    const candidates = [channelText, channelHandle, channelId].map((s) => String(s || "").toLowerCase()).filter(Boolean);
     const allowedChans = (cfg.allowedChannels || []).map((c) => String(c).toLowerCase()).filter(Boolean);
     return allowedChans.some((c) => candidates.some((cand) => cand.includes(c)));
   }
@@ -192,8 +239,9 @@ window.LeanYTAIBlocker = (() => {
     return ids.has(String(videoId).toLowerCase());
   }
 
-  function matchesBlockedChannel(channelText, channelHandle, cfg) {
-    const candidates = [channelText, channelHandle].map((s) => String(s || "").toLowerCase()).filter(Boolean);
+  function matchesBlockedChannel(channelText, channelHandle, cfg, channelId = "") {
+    if (cfg.useAiSList && channelId && aislistSet.has(channelId)) return true;
+    const candidates = [channelText, channelHandle, channelId].map((s) => String(s || "").toLowerCase()).filter(Boolean);
     if (!candidates.length) return false;
     const blocked = (cfg.blockedChannels || []).map((c) => String(c).toLowerCase()).filter(Boolean);
     return blocked.some((c) => candidates.some((cand) => cand.includes(c)));
@@ -511,12 +559,12 @@ window.LeanYTAIBlocker = (() => {
   function processCards(cfg) {
     const cards = document.querySelectorAll(CARD_SELECTOR);
     cards.forEach((card) => {
-      const { vid, channelText, channelHandle, titleText } = extractCardMeta(card);
+      const { vid, channelText, channelHandle, channelId, titleText } = extractCardMeta(card);
       if (!vid && !titleText && !channelText) return;
 
       const outerCard = card.closest("ytd-rich-item-renderer") || card;
 
-      if (isAllowlisted(vid, channelText, channelHandle, cfg)) {
+      if (isAllowlisted(vid, channelText, channelHandle, cfg, channelId)) {
         setCardHidden(outerCard, false);
         if (outerCard.style.opacity) outerCard.style.opacity = "";
         delete outerCard.dataset.leanytAiFlagged;
@@ -524,7 +572,7 @@ window.LeanYTAIBlocker = (() => {
       }
 
       const nativeHit = cfg.blockNativeDisclosure && hasNativeDisclosure(card);
-      const chanHit = matchesBlockedChannel(channelText, channelHandle, cfg);
+      const chanHit = matchesBlockedChannel(channelText, channelHandle, cfg, channelId);
       const kwHit = matchesKeywords(titleText, "", cfg);
       const vidHit = isBlockedVideoId(vid, cfg);
 
@@ -823,6 +871,11 @@ window.LeanYTAIBlocker = (() => {
       removeContextMenu();
       clearHiddenCards();
       return;
+    }
+    if (cfg.useAiSList && !aislistInitDone) {
+      aislistInitDone = true;
+      loadAiSListCache().then(() => processCards(cfg));
+      browser.runtime.sendMessage({ type: "SYNC_AISLIST" }).catch(() => {});
     }
     processCards(cfg);
     injectNativeMenuItems(cfg);

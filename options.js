@@ -201,6 +201,7 @@ function populateForm(cfg) {
 
   document.getElementById("aiEnabled").checked = Boolean(cfg.aiBlocker.enabled);
   document.getElementById("blockNativeDisclosure").checked = Boolean(cfg.aiBlocker.blockNativeDisclosure);
+  document.getElementById("useAiSList").checked = Boolean(cfg.aiBlocker.useAiSList);
   document.getElementById("enableHeuristicBadge").checked = Boolean(cfg.aiBlocker.enableHeuristicBadge);
   document.getElementById("searchDescription").checked = Boolean(cfg.aiBlocker.searchDescriptionForKeywords);
   document.getElementById("blockedChannels").value = formatLines(cfg.aiBlocker.blockedChannels);
@@ -251,6 +252,7 @@ function collectFormConfig(existing) {
       ...existing.aiBlocker,
       enabled: document.getElementById("aiEnabled").checked,
       blockNativeDisclosure: document.getElementById("blockNativeDisclosure").checked,
+      useAiSList: document.getElementById("useAiSList").checked,
       enableHeuristicBadge: document.getElementById("enableHeuristicBadge").checked,
       searchDescriptionForKeywords: document.getElementById("searchDescription").checked,
       blockedChannels: parseLines(document.getElementById("blockedChannels").value),
@@ -429,3 +431,47 @@ document.getElementById("openFullTabBtn").addEventListener("click", () => {
   browser.runtime.openOptionsPage();
 });
 loadSettings();
+
+
+async function refreshAiSListStatus() {
+  const el = document.getElementById("aislistStatus");
+  if (!el) return;
+  const { aislistCache } = await browser.storage.local.get("aislistCache");
+  if (aislistCache && Array.isArray(aislistCache.channelIds)) {
+    const dt = aislistCache.lastUpdated ? new Date(aislistCache.lastUpdated).toLocaleDateString() : "unknown";
+    el.textContent = `${aislistCache.channelIds.length.toLocaleString()} channels (updated ${dt})`;
+  } else {
+    el.textContent = "Not synced";
+  }
+}
+
+function bindAiSListControls() {
+  const btn = document.getElementById("syncAiSListBtn");
+  const statusEl = document.getElementById("aislistStatus");
+  if (btn && !btn.dataset.bound) {
+    btn.dataset.bound = "1";
+    btn.addEventListener("click", async () => {
+      if (statusEl) statusEl.textContent = "Syncing...";
+      btn.disabled = true;
+      try {
+        const res = await browser.runtime.sendMessage({ type: "SYNC_AISLIST", force: true });
+        if (res && res.ok) {
+          await refreshAiSListStatus();
+        } else if (statusEl) {
+          statusEl.textContent = `Sync failed (${res?.error || "network error"})`;
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Sync failed (${err})`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+  refreshAiSListStatus();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bindAiSListControls);
+} else {
+  bindAiSListControls();
+}

@@ -232,11 +232,18 @@
       <h2>AI Video Blocker</h2>
       <label class="row"><input type="checkbox" id="aiEnabled" /> Enable AI video filtering</label>
       <label class="row"><input type="checkbox" id="blockNativeDisclosure" /> Block videos with native synthetic/AI disclosure labels</label>
+      <label class="row"><input type="checkbox" id="useAiSList" /> Sync community AI channel blocklist (AiSList, daily)</label>
+      <div class="hint" style="margin: -4px 0 10px 24px;">
+        <button type="button" id="syncAiSListBtn" style="padding: 3px 8px; margin-right: 8px; cursor: pointer;">Sync Now</button>
+        <span id="aislistStatus">Not synced</span>
+        &middot; List by <a href="https://github.com/Override92/AiSList" target="_blank" rel="noopener noreferrer">Override92/AiSList</a>
+        (<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a>)
+      </div>
       <label class="row"><input type="checkbox" id="enableHeuristicBadge" /> Dim borderline clickbait/AI trope titles instead of hiding</label>
       <label class="row"><input type="checkbox" id="searchDescription" /> Match keyword rules against watch-page description too</label>
 
       <div class="field">
-        <label for="blockedChannels">Blocked Channels (one per line, name or @handle)</label>
+        <label for="blockedChannels">Blocked Channels (one per line, name, @handle, or UC... channel ID)</label>
         <textarea id="blockedChannels" placeholder="@ExampleAIChannel"></textarea>
       </div>
 

@@ -350,3 +350,7 @@ TubeBear sits alongside the Bear Built suite of local-first tools, each maintain
 ## License
 
 Copyright © 2026 **Aureus K'Tharr**. Licensed under the **[Apache License, Version 2.0](LICENSE)**.
+
+## Attribution
+
+- Optional community AI channel blocklist data is provided by [Override92/AiSList](https://github.com/Override92/AiSList) under the [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) license. It is fetched at runtime only when enabled by the user and is not bundled in this repository or extension package.

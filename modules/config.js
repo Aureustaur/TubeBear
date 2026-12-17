@@ -15,6 +15,7 @@ if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
       enabled: true,
       categories: ["sponsor"],
       minSkipSec: 0.5,
+      minSegmentSec: 3.0,
       endGuardSec: 0.5
     },
     miniplayerKiller: {
@@ -33,6 +34,7 @@ if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
     aiBlocker: {
       enabled: true,
       blockNativeDisclosure: true,
+      useAiSList: false,
       enableHeuristicBadge: false,
       searchDescriptionForKeywords: false,
       blockedChannels: [],

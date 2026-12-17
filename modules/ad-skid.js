@@ -1,9 +1,11 @@
+
 // SponsorBlock Ad Skid module with on-screen skip toast
 if (typeof browser === "undefined") globalThis.browser = globalThis.chrome;
 
 window.LeanYTAdSkid = (() => {
   const CACHE = new Map();
   let activeSegments = [];
+  let skippedUuids = new Set();
   let currentVideoId = null;
   let lastToastAt = 0;
 
@@ -67,8 +69,6 @@ window.LeanYTAdSkid = (() => {
       "transition:opacity 0.35s ease"
     ].join(";");
 
-    // Fullscreen shows only the fullscreen element, so the toast must live
-    // inside it. Outside fullscreen it goes on the player box.
     const playerHost = document.fullscreenElement || document.querySelector("#movie_player");
     if (playerHost) {
       toast.style.position = "absolute";
@@ -108,8 +108,14 @@ window.LeanYTAdSkid = (() => {
       const data = await res.json();
       const parsed = Array.isArray(data)
         ? data
-            .filter((item) => Array.isArray(item.segment) && item.segment.length >= 2)
+            .filter(
+              (item) =>
+                Array.isArray(item.segment) &&
+                item.segment.length >= 2 &&
+                (!item.actionType || item.actionType === "skip")
+            )
             .map((item) => ({
+              uuid: item.UUID || `${item.segment[0]}-${item.segment[1]}`,
               start: item.segment[0],
               end: item.segment[1],
               category: item.category || "sponsor"
@@ -126,16 +132,21 @@ window.LeanYTAdSkid = (() => {
     if (!video || !activeSegments.length || Number.isNaN(video.currentTime)) return;
     const now = video.currentTime;
     const minSkip = cfg.minSkipSec ?? 0.5;
+    const minSegment = cfg.minSegmentSec ?? 3.0;
     const endGuard = cfg.endGuardSec ?? 0.5;
     const maxTarget = Number.isFinite(video.duration) && video.duration > endGuard
       ? video.duration - endGuard
       : null;
 
     for (const seg of activeSegments) {
-      const { start, end, category } = seg;
+      const { uuid, start, end, category } = seg;
+      if (skippedUuids.has(uuid)) continue;
+      if (end - start < minSegment) continue;
+
       if (now >= start && now < end - minSkip) {
         const target = maxTarget !== null ? Math.min(end, maxTarget) : end;
         if (target > now) {
+          skippedUuids.add(uuid);
           video.currentTime = target;
           showSkipToast(category, start, end);
         }
@@ -166,12 +177,12 @@ window.LeanYTAdSkid = (() => {
     if (!cfg || !cfg.enabled) return;
     if (window.location.pathname !== "/watch" && !window.location.pathname.startsWith("/shorts/")) return;
     const vid = getVideoId();
-    // The default comes from modules/config.js, so the list is named once.
     const configured = cfg.categories;
     const fallback = globalThis.LeanYtConfig?.DEFAULT_CONFIG?.adSkid?.categories;
     const categories = Array.isArray(configured) && configured.length ? configured : fallback || [];
     if (vid !== currentVideoId) {
       currentVideoId = vid;
+      skippedUuids = new Set();
       if (categories.length) {
         await loadSegments(vid, categories);
       }
@@ -181,3 +192,4 @@ window.LeanYTAdSkid = (() => {
 
   return { sync };
 })();
+
