@@ -181,12 +181,31 @@ function listsToCsv(cfg) {
   return `${lines.join("\n")}\n`;
 }
 
+function clampMinSegmentSec(value) {
+  const fallback = DEFAULT_CONFIG.adSkid.minSegmentSec;
+  if (value === null || value === undefined || value === "") return fallback;
+  const num = Number(value);
+  return Number.isFinite(num) ? Math.min(60, Math.max(0, num)) : fallback;
+}
+
+function updateMinSegmentLabel(val) {
+  const sec = clampMinSegmentSec(val);
+  const label = document.getElementById("minSegmentSecValue");
+  const slider = document.getElementById("minSegmentSec");
+  const text = sec === 0 ? "0s (all)" : `${sec}s`;
+  if (label) label.textContent = text;
+  if (slider) slider.setAttribute("aria-valuetext", text);
+}
+
 function populateForm(cfg) {
   document.getElementById("adSkidEnabled").checked = Boolean(cfg.adSkid.enabled);
   const activeCats = new Set(cfg.adSkid.categories || []);
   document.querySelectorAll(".sb-cat").forEach((cb) => {
     cb.checked = activeCats.has(cb.value);
   });
+  const minSegmentSec = clampMinSegmentSec(cfg.adSkid.minSegmentSec);
+  document.getElementById("minSegmentSec").value = String(minSegmentSec);
+  updateMinSegmentLabel(minSegmentSec);
 
   document.getElementById("miniplayerEnabled").checked = Boolean(cfg.miniplayerKiller.enabled);
   document.getElementById("endBehaviorEnabled").checked = Boolean(cfg.endBehavior.enabled);
@@ -216,6 +235,7 @@ function populateForm(cfg) {
 
 function collectFormConfig(existing) {
   const selectedCats = Array.from(document.querySelectorAll(".sb-cat:checked")).map((cb) => cb.value);
+  const minSegmentSec = clampMinSegmentSec(document.getElementById("minSegmentSec").value);
   const threshold = Math.min(100, Math.max(10, Number(document.getElementById("watchedThreshold").value) || 85));
   const allowedVideoIds = parseLines(document.getElementById("allowedVideoIds").value);
   const blockedVideoIds = parseLines(document.getElementById("blockedVideoIds").value);
@@ -225,7 +245,8 @@ function collectFormConfig(existing) {
     adSkid: {
       ...existing.adSkid,
       enabled: document.getElementById("adSkidEnabled").checked,
-      categories: selectedCats
+      categories: selectedCats,
+      minSegmentSec
     },
     miniplayerKiller: {
       ...existing.miniplayerKiller,
@@ -411,6 +432,9 @@ async function resetDefaults() {
 
 document.getElementById("saveBtn").addEventListener("click", saveSettings);
 document.getElementById("resetBtn").addEventListener("click", resetDefaults);
+document.getElementById("minSegmentSec").addEventListener("input", (ev) => {
+  updateMinSegmentLabel(ev.target.value);
+});
 document.getElementById("clearAllowedVideosBtn").addEventListener("click", clearAllowedVideos);
 document.getElementById("clearBlockedVideosBtn").addEventListener("click", clearBlockedVideos);
 COUNTED_LISTS.forEach((list) => {

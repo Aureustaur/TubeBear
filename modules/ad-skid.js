@@ -7,6 +7,7 @@ window.LeanYTAdSkid = (() => {
   let activeSegments = [];
   let skippedUuids = new Set();
   let currentVideoId = null;
+  let currentCatKey = "";
   let lastToastAt = 0;
 
   const CATEGORY_LABELS = {
@@ -132,7 +133,12 @@ window.LeanYTAdSkid = (() => {
     if (!video || !activeSegments.length || Number.isNaN(video.currentTime)) return;
     const now = video.currentTime;
     const minSkip = cfg.minSkipSec ?? 0.5;
-    const minSegment = cfg.minSegmentSec ?? 3.0;
+    const defaultMinSeg = globalThis.LeanYtConfig?.DEFAULT_CONFIG?.adSkid?.minSegmentSec ?? 10;
+    const rawMinSeg = cfg.minSegmentSec;
+    const minSegment =
+      rawMinSeg !== null && rawMinSeg !== undefined && rawMinSeg !== "" && Number.isFinite(Number(rawMinSeg))
+        ? Math.max(0, Number(rawMinSeg))
+        : defaultMinSeg;
     const endGuard = cfg.endGuardSec ?? 0.5;
     const maxTarget = Number.isFinite(video.duration) && video.duration > endGuard
       ? video.duration - endGuard
@@ -180,11 +186,17 @@ window.LeanYTAdSkid = (() => {
     const configured = cfg.categories;
     const fallback = globalThis.LeanYtConfig?.DEFAULT_CONFIG?.adSkid?.categories;
     const categories = Array.isArray(configured) && configured.length ? configured : fallback || [];
-    if (vid !== currentVideoId) {
-      currentVideoId = vid;
-      skippedUuids = new Set();
+    const catKey = [...categories].sort().join(",");
+    if (vid !== currentVideoId || catKey !== currentCatKey) {
+      if (vid !== currentVideoId) {
+        currentVideoId = vid;
+        skippedUuids = new Set();
+      }
+      currentCatKey = catKey;
       if (categories.length) {
         await loadSegments(vid, categories);
+      } else {
+        activeSegments = [];
       }
     }
     bindVideo(cfg);

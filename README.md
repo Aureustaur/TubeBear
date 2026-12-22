@@ -5,7 +5,7 @@
 
   **Local-first YouTube cleanup for Firefox and Chromium. Skips sponsor segments, kills the miniplayer, holds the last frame, and blocks AI videos. No account, no server, no telemetry.**
 
-  [![Version: v2.0.0](https://img.shields.io/badge/Version-v2.0.0-success.svg)](https://github.com/Aureustaur/TubeBear/releases)
+  [![Version: v2.0.1](https://img.shields.io/badge/Version-v2.0.1-success.svg)](https://github.com/Aureustaur/TubeBear/releases)
   [![Firefox Add-ons](https://img.shields.io/badge/Firefox_Add--ons-Install-FF7139.svg)](https://addons.mozilla.org/en-US/firefox/addon/tubebear/)
   [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
   [![Platform: Firefox | Chromium](https://img.shields.io/badge/Platform-Firefox_%7C_Chromium-orange.svg)](#install)
@@ -29,7 +29,7 @@ A video has three jobs on YouTube: play, sell, and pull you into the next one. T
 
 ## Features
 
-- **Ad Skid (SponsorBlock).** Skips paid `sponsor` segments through `sponsor.ajay.app`. `selfpromo`, `interaction`, `intro`, and `outro` are opt-in, so a short merch plug (for example the LTT screwdriver) is not cut out. It skips each segment only once, so a rewind to catch clipped content is not pulled forward again. It ignores segments shorter than 3 seconds and uses only `skip` actions. A small toast shows what was skipped and its place in the video, for example `TubeBear: Sponsor segment skipped 14:20 to 15:30`. The toast is inside the player, so it also shows in fullscreen.
+- **Ad Skid (SponsorBlock).** Skips paid `sponsor` segments through `sponsor.ajay.app`. `selfpromo`, `interaction`, `intro`, and `outro` are opt-in, so a short merch plug (for example the LTT screwdriver) is not cut out. It skips each segment only once, so a rewind to catch clipped content is not pulled forward again. A minimum segment duration slider (0–60s, default 10s) lets you keep quick in-video mentions intact, and it uses only `skip` actions. A small toast shows what was skipped and its place in the video, for example `TubeBear: Sponsor segment skipped 14:20 to 15:30`. The toast is inside the player, so it also shows in fullscreen.
 - **Miniplayer Killer.** Blocks the miniplayer button and removes a docked miniplayer when you leave a video.
 - **Player Overlay Hider.** Hides the product and commission card that YouTube puts over the video (the card with a **View** button and an "Earns commission" line), the featured product box, and the older in-player overlay ad boxes. It keeps working while a player menu is open. It is on by default and has one switch in the settings.
 - **Stop-and-Sit End State.** Turns autoplay off and holds a standalone video on its last frame instead of jumping to Up Next or the home feed. Videos inside a playlist (`list=...`) still advance, and Mix/Radio queues are opt-in.
@@ -52,7 +52,7 @@ For most people, install TubeBear from [Firefox Add-ons](https://addons.mozilla.
 | :--- | :--- |
 | Firefox 142 and newer | [Firefox Add-ons listing](https://addons.mozilla.org/en-US/firefox/addon/tubebear/) — press **Add to Firefox**, then **Add** |
 | Firefox Developer Edition (optional test) | Developer build from this folder — see [Firefox Developer Edition](#firefox-developer-edition-optional) |
-| Chrome, Edge, Brave, Vivaldi, Opera, Chromium 88 and newer | Unpacked `tubebear-2.0.0-chrome.zip` — see [Chromium browsers](#chromium-browsers-chrome-edge-brave-vivaldi-opera) |
+| Chrome, Edge, Brave, Vivaldi, Opera, Chromium 88 and newer | Unpacked `tubebear-2.0.1-chrome.zip` — see [Chromium browsers](#chromium-browsers-chrome-edge-brave-vivaldi-opera) |
 
 The release page also holds the two zip files. `SHA256SUMS` holds the checksum of both:
 
@@ -74,13 +74,13 @@ That copy is signed by Mozilla, reviewed, and updates itself when a new version 
 
 Use this path only when you want to test TubeBear from this folder or from the release zip before a store update. Developer Edition accepts an unsigned add-on.
 
-1. Get the file. Download `tubebear-2.0.0-firefox.zip` from the [v2.0.0 release](https://github.com/Aureustaur/TubeBear/releases/tag/v2.0.0), or build it from the source:
+1. Get the file. Download `tubebear-2.0.1-firefox.zip` from the [v2.0.1 release](https://github.com/Aureustaur/TubeBear/releases/tag/v2.0.1), or build it from the source:
 
    ```sh
    web-ext build --overwrite-dest --ignore-files="README.md" "LICENSE" ".gitignore" "dist" "scripts"
    ```
 
-   The build writes `web-ext-artifacts/tubebear-2.0.0.zip`.
+   The build writes `web-ext-artifacts/tubebear-2.0.1.zip`.
 2. Open `about:config` in Developer Edition and set `xpinstall.signatures.required` to `false`.
 3. Open `about:addons`, press the gear button, then **Install Add-on From File…** and pick the zip file.
 4. Restart Developer Edition. The add-on stays installed.
@@ -95,7 +95,7 @@ Plain Firefox Release does not allow a permanent unsigned add-on. On Firefox Rel
 
 **Unpacked extension (all Chromium browsers):**
 
-1. Download and unzip `tubebear-2.0.0-chrome.zip`. You get a folder named `tubebear-2.0.0-chrome` with `manifest.json` inside.
+1. Download and unzip `tubebear-2.0.1-chrome.zip`. You get a folder named `tubebear-2.0.1-chrome` with `manifest.json` inside.
 2. Open `chrome://extensions` (or `edge://extensions`, `brave://extensions`).
 3. Turn on **Developer mode**.
 4. Press **Load unpacked** and pick that folder.
@@ -148,9 +148,9 @@ web-ext build --overwrite-dest --ignore-files="README.md" "LICENSE" ".gitignore"
 node scripts/build-chrome.mjs
 
 # Release files for the two browser families
-cp web-ext-artifacts/tubebear-2.0.0.zip dist/tubebear-2.0.0-firefox.zip
-(cd dist && cp -r chrome tubebear-2.0.0-chrome && zip -qr tubebear-2.0.0-chrome.zip tubebear-2.0.0-chrome)
-cd dist && sha256sum tubebear-2.0.0-firefox.zip tubebear-2.0.0-chrome.zip > SHA256SUMS
+cp web-ext-artifacts/tubebear-2.0.1.zip dist/tubebear-2.0.1-firefox.zip
+(cd dist && cp -r chrome tubebear-2.0.1-chrome && zip -qr tubebear-2.0.1-chrome.zip tubebear-2.0.1-chrome)
+cd dist && sha256sum tubebear-2.0.1-firefox.zip tubebear-2.0.1-chrome.zip > SHA256SUMS
 ```
 
 To try the source without packing it:
@@ -164,7 +164,7 @@ web-ext run --firefox-profile default-release # copy of your own profile, keeps 
 
 The toolbar button opens the settings page. Settings are saved in `browser.storage.local` and apply to every YouTube tab at once.
 
-- **Ad Skid:** on/off and which SponsorBlock categories to skip. Only `sponsor` is on by default. Upgrade from version 1 moves the old default set to this one, but keeps any set you chose yourself. Segments under 3 seconds are ignored, and each segment is skipped only once per video.
+- **Ad Skid:** on/off, which SponsorBlock categories to skip, and a minimum segment duration slider (0–60s, default 10s) so quick mentions and merch plugs are left intact (set to `0s` to skip segments of any length). Only `sponsor` is on by default. Upgrade from version 1 moves the old default category set to this one, and upgrade from version 2 moves the old 3s default to 10s, while keeping any custom choices. Each segment is skipped only once per video.
 - **Miniplayer and end state:** miniplayer on/off, autoplay off, playlist advance, Mix queues.
 - **Player overlays:** hide the product and commission card in the player. On by default.
 - **Feed cleanup:** hide watched items, the watched percent threshold, home to Subscriptions.

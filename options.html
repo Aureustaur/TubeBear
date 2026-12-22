@@ -98,6 +98,26 @@
     input[type="number"] {
       max-width: 120px;
     }
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    input[type="range"] {
+      flex: 1;
+      min-width: 180px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .range-value {
+      min-width: 68px;
+      text-align: right;
+      font-family: ui-monospace, monospace;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+    }
     .inline-row {
       display: flex;
       align-items: center;
@@ -200,6 +220,14 @@
         <label class="row"><input type="checkbox" class="sb-cat" value="interaction" /> Interaction Reminder</label>
         <label class="row"><input type="checkbox" class="sb-cat" value="intro" /> Intro / Intermission</label>
         <label class="row"><input type="checkbox" class="sb-cat" value="outro" /> Outro / Endcards</label>
+      </div>
+      <div class="field">
+        <label for="minSegmentSec">Don't skip segments shorter than</label>
+        <div class="hint">Leaves brief in-video shoutouts and quick merch plugs intact (for example, a fast store mention). Set to 0s to skip segments of any length.</div>
+        <div class="range-row">
+          <input type="range" id="minSegmentSec" min="0" max="60" step="1" />
+          <span class="range-value" id="minSegmentSecValue">10s</span>
+        </div>
       </div>
     </section>
 
